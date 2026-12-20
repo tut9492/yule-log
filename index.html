@@ -34,6 +34,22 @@
   body.intro #bar { visibility:hidden; }
   body:not(.free) .clear { display:none; }
   body.intro canvas { cursor:pointer; }
+  #qr { position:fixed; top:14px; right:14px; display:none; flex-direction:column; align-items:center; gap:9px; padding:12px 12px 10px;
+    background:#161210; border:2px solid #ffa51e; box-shadow:4px 4px 0 #000; font-size:7px; line-height:1.7; color:#e9e4d8;
+    text-transform:uppercase; text-align:center; z-index:5; }
+  body.qr #qr { display:flex; }
+  #qrc { width:clamp(132px, 24vh, 260px); height:clamp(132px, 24vh, 260px); image-rendering:pixelated; image-rendering:crisp-edges; }
+  #qrcode { font-size:12px; letter-spacing:4px; color:#ffa51e; }
+  #pad { display:none; }
+  body.pad > canvas, body.pad #bar, body.pad #credit, body.pad #by, body.pad #qr { display:none; }
+  body.pad #pad { display:flex; flex-direction:column; gap:14px; width:100%; height:100%; padding:16px; box-sizing:border-box; }
+  #pad .st { font-size:8px; line-height:1.9; color:#9a9488; text-align:center; text-transform:uppercase; }
+  #pad .row { display:flex; gap:8px; }
+  #pad .row button { flex:1; padding:14px 2px 13px; font-size:8px; }
+  #pad button { touch-action:none; }
+  #pad .drop { flex:1.1; font-size:22px; color:#ffa51e; border-color:#ffa51e; }
+  #pad .big { flex:1; display:flex; gap:14px; min-height:0; }
+  #pad .big button { flex:1; font-size:15px; color:#e9e4d8; }
 </style>
 </head>
 <body class="intro">
@@ -46,16 +62,22 @@
     <div class="b"><button id="power">Turn on</button><small>light your fire</small></div>
     <div class="b clear"><button id="clear">Clear</button><small>wipe the log</small></div>
     <div class="b"><button id="menu">Menu</button><small>change mode</small></div>
+    <div class="b"><button id="phone">Phone</button><small>use it as the controller</small></div>
   </div>
   <div id="hint"></div>
 </div>
 <a id="by" href="https://x.com/Tuteth_" target="_blank" rel="noopener"><span>built by</span><img src="tut-logo.png" alt="Tut"></a>
 <a id="credit" href="https://commons.wikimedia.org/wiki/File:WWS_Bonfireburning.ogg" target="_blank" rel="noopener">fire sound: Work With Sounds / Werstas, CC BY 4.0 (edited)</a>
+<div id="qr"><div>play from your phone</div><canvas id="qrc" width="1" height="1"></canvas><div>scan with your camera</div><div id="qrcode"></div></div>
+<div id="pad"></div>
 <audio id="a1" src="fire.m4a" preload="auto"></audio>
 <audio id="a2" src="fire.m4a" preload="auto"></audio>
 <script>
 (function () {
 'use strict';
+// opened from the QR code on a phone (?pad=CODE): this page becomes the controller and the game itself never starts
+var PAD = (location.search.match(/[?&]pad=([A-Za-z]{4})/) || [])[1];
+if (PAD) { document.body.className = 'pad'; runPad(PAD.toUpperCase()); return; }
 var W = 64, H = 32, TOP = 21;                      // TOP = the pixel row just above the log
 var FX = 14, COLS = 36, ROWS = 22;                 // the play area sits on the log: 36 pixels wide, 22 high
 var FIRE = ['#7a0c08', '#c8200c', '#f05a14', '#ffa51e', '#ffe46a'];
@@ -63,6 +85,41 @@ var RGB = FIRE.map(function (c) { var n = parseInt(c.slice(1), 16); return [n >>
 var cv = document.getElementById('c'), ctx = cv.getContext('2d');
 var powerBtn = document.getElementById('power');
 function hash(x, y) { var h = (x * 73856093) ^ (y * 19349663); h = (h ^ (h >>> 13)) * 1274126177; return (h ^ (h >>> 16)) >>> 0; }
+
+// ---------- the controller page (phone) ----------
+function runPad(code) {
+  var el = document.getElementById('pad'), peer = null, conn = null;
+  el.innerHTML = '<div class="st" id="pst">finding the tv...</div>' +
+    '<div class="row"><button data-c="play">Play</button><button data-c="pause">Pause</button><button data-c="on">Turn on</button><button data-c="menu">Menu</button></div>' +
+    '<button class="drop" data-c="drop">Drop</button>' +
+    '<div class="big"><button data-c="left">Left</button><button data-c="right">Right</button></div>' +
+    '<div class="st">on the menu: left and right choose, drop picks</div>';
+  var st = document.getElementById('pst');
+  function say(t) { st.textContent = t; }
+  function send(c) { if (conn && conn.open) conn.send({ c: c }); try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) {} }
+  Array.prototype.forEach.call(el.querySelectorAll('button'), function (b) {
+    var c = b.getAttribute('data-c'), wait = null, rep = null;
+    function stop() { clearTimeout(wait); clearInterval(rep); }
+    b.addEventListener('pointerdown', function (e) {
+      e.preventDefault(); stop(); send(c);
+      if (c === 'left' || c === 'right') wait = setTimeout(function () { rep = setInterval(function () { send(c); }, 75); }, 260);   // hold to keep sliding
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) { b.addEventListener(n, stop); });
+    b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  });
+  function link() {
+    if (!peer || peer.destroyed) return;
+    conn = peer.connect('yule-log-tv-' + code, { reliable: true });
+    conn.on('open', function () { say('connected to tv ' + code + '. you are the controller'); });
+    conn.on('close', function () { say('lost the tv. trying again...'); setTimeout(link, 1500); });
+  }
+  loadScript('vendor/peerjs.min.js', function () {
+    peer = new Peer();
+    peer.on('open', link);
+    peer.on('disconnected', function () { try { peer.reconnect(); } catch (e) {} });
+    peer.on('error', function () { say('cannot find tv ' + code + '. is the game still open on it?'); setTimeout(link, 2500); });
+  });
+}
 
 // ---------- the still scene ----------
 var bg = document.createElement('canvas'); bg.width = W; bg.height = H;
@@ -352,7 +409,7 @@ function play() {                                  // start, carry on after a pa
 var hintEl = document.getElementById('hint');
 function begin(m) {                                // leave the menu and start one of the two modes
   mode = m; intro = false; grid.fill(0); state = 'build'; failAt = null; pendingNext = false;
-  document.body.classList.remove('intro'); document.body.classList.toggle('free', mode === 'free');
+  document.body.classList.remove('intro'); document.body.classList.remove('qr'); document.body.classList.toggle('free', mode === 'free');
   if (mode === 'free') {
     loadFree(); target.fill(0); FALL = 90; lvlEl.textContent = 'YOUR FIRE';
     hintEl.innerHTML = 'stack embers on the log any way you like, then turn it on<br>arrows move &middot; space drops &middot; or tap a column';
@@ -366,10 +423,62 @@ function toMenu() {                                // back to the two choices; w
   if (state === 'fail') return;
   if (on) { on = false; document.body.classList.remove('on'); soundOff(); if (pendingNext) { pendingNext = false; setLevel(level + 1); save(); } }
   piece = null; intro = 'menu'; document.body.classList.add('intro'); buttons();
+  if (tv && !phones) document.body.classList.add('qr');
 }
 function pick(e) { var r = cv.getBoundingClientRect(); return (e.clientY - r.top) / r.height < 0.5 ? 0 : 1; }
 document.getElementById('menu').addEventListener('click', toMenu);
-document.getElementById('clear').addEventListener('click', function (e) { if (mode === 'free' && !on) { grid.fill(0); save(); spawn(); } e.currentTarget.blur(); });
+function clearFree() { if (mode === 'free' && !on) { grid.fill(0); save(); spawn(); } }
+document.getElementById('clear').addEventListener('click', function (e) { clearFree(); e.currentTarget.blur(); });
+
+// ---------- the phone as the controller: the big screen shows a QR code, the phone that scans it steers the game ----------
+var tv = null, phones = 0, phoneBtn = document.getElementById('phone');
+function loadScript(src, done) { var el = document.createElement('script'); el.src = src; el.onload = done; document.head.appendChild(el); }
+function unlock() {                                // browsers only allow sound after a press on this screen; the first PLAY is that press
+  try { var A = window.AudioContext || window.webkitAudioContext, a = thud.ac || (thud.ac = new A()); if (a.state === 'suspended') a.resume(); } catch (e) {}
+  players.forEach(function (p) {
+    if (!p.paused) return;
+    try { p.muted = true; var pr = p.play(); if (pr && pr.then) pr.then(function () { p.pause(); p.currentTime = 0; p.muted = false; }).catch(function () { p.muted = false; }); } catch (e) {}
+  });
+}
+function bigScreen() { return innerWidth >= 700 && !(window.matchMedia && matchMedia('(pointer: coarse)').matches); }
+function toChoices() { intro = 'menu'; unlock(); if (bigScreen() && location.protocol !== 'file:') openRoom(); }
+function drawQR(text) {
+  var q = qrcode(0, 'M'); q.addData(text); q.make();
+  var n = q.getModuleCount(), c = document.getElementById('qrc'), g = c.getContext('2d');
+  c.width = c.height = n + 4; g.fillStyle = '#e9e4d8'; g.fillRect(0, 0, n + 4, n + 4); g.fillStyle = '#161210';
+  for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) if (q.isDark(y, x)) g.fillRect(x + 2, y + 2, 1, 1);
+}
+function openRoom() {
+  if (tv) { document.body.classList.add('qr'); return; }
+  var letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ', code = '';
+  for (var i = 0; i < 4; i++) code += letters[Math.random() * letters.length | 0];
+  tv = { code: code };
+  loadScript('vendor/qrcode.js', function () { loadScript('vendor/peerjs.min.js', function () {
+    drawQR(location.origin + location.pathname + '?pad=' + code);
+    document.getElementById('qrcode').textContent = code;
+    var peer = tv.peer = new Peer('yule-log-tv-' + code);
+    peer.on('open', function () { if (!phones) document.body.classList.add('qr'); });
+    peer.on('connection', function (c) {
+      c.on('open', function () { phones++; document.body.classList.remove('qr'); phoneBtn.textContent = 'Phone on'; });
+      c.on('data', remote);
+      c.on('close', function () { phones = Math.max(0, phones - 1); if (!phones) phoneBtn.textContent = 'Phone'; });
+    });
+    peer.on('disconnected', function () { try { peer.reconnect(); } catch (e) {} });
+    peer.on('error', function (err) { if (err && err.type === 'unavailable-id') { try { peer.destroy(); } catch (e) {} tv = null; openRoom(); } });
+  }); });
+}
+function remote(m) {                               // one press from a phone
+  var c = m && m.c; if (!c || state === 'fail') return;
+  if (intro === 'play') { toChoices(); return; }
+  if (intro === 'menu') {
+    if (c === 'left') choice = 0; else if (c === 'right') choice = 1; else if (c === 'drop' || c === 'play') begin(choice ? 'game' : 'free');
+    return;
+  }
+  if (c === 'play') play(); else if (c === 'pause') pause(); else if (c === 'on') turnOn(); else if (c === 'menu') toMenu(); else if (c === 'clear') clearFree();
+  else if (!on && !paused && piece) { if (c === 'left') moveTo(piece.x - 1); else if (c === 'right') moveTo(piece.x + 1); else if (c === 'drop') drop(); }
+}
+phoneBtn.addEventListener('click', function () { if (document.body.classList.contains('qr')) document.body.classList.remove('qr'); else openRoom(); phoneBtn.blur(); });
+window.__yule = function () { return { intro: intro, mode: mode, choice: choice, x: piece ? piece.x : null, phones: phones, code: tv && tv.code, on: on, paused: paused, pixels: grid.reduce(function (a, v) { return a + (v ? 1 : 0); }, 0) }; };
 function pause() { if (!on && state !== 'fail') setPause(true); }
 playBtn.addEventListener('click', function () { play(); playBtn.blur(); });
 pauseBtn.addEventListener('click', function () { pause(); pauseBtn.blur(); });
@@ -377,7 +486,7 @@ powerBtn.addEventListener('click', function () { turnOn(); powerBtn.blur(); });
 addEventListener('keydown', function (e) {
   if (intro) {
     if (intro === 'menu' && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) choice = 1 - choice;
-    else if (e.key === 'Enter' || e.key === ' ') { if (intro === 'play') intro = 'menu'; else begin(choice ? 'game' : 'free'); }
+    else if (e.key === 'Enter' || e.key === ' ') { if (intro === 'play') toChoices(); else begin(choice ? 'game' : 'free'); }
     else return;
     e.preventDefault(); return;
   }
@@ -391,7 +500,7 @@ addEventListener('keydown', function (e) {
 // mouse or finger: point at a column and let go, and the pixel drops there
 var held = false;
 function column(e) { var r = cv.getBoundingClientRect(); return Math.floor((e.clientX - r.left) / r.width * W) - FX - (piece ? piece.w >> 1 : 0); }
-cv.addEventListener('pointerdown', function (e) { if (intro) { if (intro === 'play') intro = 'menu'; else begin(pick(e) ? 'game' : 'free'); return; } if (on || paused || !piece) return; cv.setPointerCapture(e.pointerId); held = true; moveTo(column(e)); });
+cv.addEventListener('pointerdown', function (e) { if (intro) { if (intro === 'play') toChoices(); else begin(pick(e) ? 'game' : 'free'); return; } if (on || paused || !piece) return; cv.setPointerCapture(e.pointerId); held = true; moveTo(column(e)); });
 cv.addEventListener('pointermove', function (e) { if (intro === 'menu') choice = pick(e); else if (held && !on) moveTo(column(e)); });
 cv.addEventListener('pointerup', function (e) { if (held && !on && piece) { moveTo(column(e)); drop(); } held = false; });
 cv.addEventListener('pointercancel', function () { held = false; });

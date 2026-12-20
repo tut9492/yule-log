@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Yule Log</title>
 <meta name="description" content="A tiny pixel yule log. Stack ember pixels on the log, then turn it on and watch your fire burn.">
-<!-- Fire sound: "WWS Bonfireburning" by Work With Sounds / Werstas, CC BY 4.0, via Wikimedia Commons. -->
+<!-- Fire sound: "Fire Crackling" by SoundReality, from Pixabay, used under the Pixabay Content License. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
@@ -67,7 +67,7 @@
   <div id="hint"></div>
 </div>
 <a id="by" href="https://x.com/Tuteth_" target="_blank" rel="noopener"><span>built by</span><img src="tut-logo.png" alt="Tut"></a>
-<a id="credit" href="https://commons.wikimedia.org/wiki/File:WWS_Bonfireburning.ogg" target="_blank" rel="noopener">fire sound: Work With Sounds / Werstas, CC BY 4.0 (edited)</a>
+<a id="credit" href="https://pixabay.com/" target="_blank" rel="noopener">fire sound: SoundReality on Pixabay</a>
 <div id="qr"><div>play from your phone</div><canvas id="qrc" width="1" height="1"></canvas><div>scan with your camera</div><div id="qrcode"></div></div>
 <div id="pad"></div>
 <audio id="a1" src="fire.m4a" preload="auto"></audio>
@@ -371,7 +371,7 @@ function soundOn() {
   var a = players[cur]; a.volume = 0; a.currentTime = 0; var pr = a.play(); if (pr && pr.catch) pr.catch(function () {});
   soundTimer = setInterval(function () {
     master = Math.min(1, master + 0.06);
-    var a = players[cur], b = players[1 - cur], left = (a.duration || 51) - a.currentTime, X = 2.5;
+    var a = players[cur], b = players[1 - cur], left = (a.duration || 180) - a.currentTime, X = 2.5;
     if (left < X) {
       if (b.paused) { b.currentTime = 0; b.volume = 0; var p = b.play(); if (p && p.catch) p.catch(function () {}); }
       var k = Math.max(0, left / X); a.volume = master * k; b.volume = master * (1 - k);

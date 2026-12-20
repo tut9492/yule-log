@@ -37,4 +37,4 @@ The whole game is in one file, `index.html`. The fire colours, the grid size, th
 - Code: MIT, see `LICENSE`.
 - Phone controller: [PeerJS](https://peerjs.com) and [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator), both MIT, copied unchanged into `vendor/`.
 - Pixel font: Press Start 2P, loaded from Google Fonts (SIL Open Font License).
-- Fire sound (`fire.m4a`): edited from ["WWS Bonfireburning"](https://commons.wikimedia.org/wiki/File:WWS_Bonfireburning.ogg) by Work With Sounds / Werstas, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Background voices were filtered out and one second was cut. The sound keeps its own licence; it is not covered by the MIT licence.
+- Fire sound (`fire.m4a`): a three-minute cut of "Fire Crackling" by SoundReality, from Pixabay, used under the [Pixabay Content License](https://pixabay.com/service/license-summary/). The sound keeps that licence; it is not covered by the MIT licence, and it should not be redistributed on its own.

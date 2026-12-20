@@ -6,35 +6,50 @@
 <title>Yule Log</title>
 <meta name="description" content="A tiny pixel yule log. Stack ember pixels on the log, then turn it on and watch your fire burn.">
 <!-- Fire sound: "WWS Bonfireburning" by Work With Sounds / Werstas, CC BY 4.0, via Wikimedia Commons. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
   html, body { height:100%; margin:0; overflow:hidden; background:#0b0b0b; }
-  body { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;
-    font-family:"Courier New", ui-monospace, Menlo, monospace; user-select:none; -webkit-user-select:none; }
+  body { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px;
+    font-family:"Press Start 2P", "Courier New", ui-monospace, monospace; user-select:none; -webkit-user-select:none;
+    -webkit-font-smoothing:none; font-smooth:never; }
   canvas { image-rendering:pixelated; image-rendering:crisp-edges; display:block; touch-action:none; }
-  #bar { display:flex; gap:22px; align-items:center; height:28px; }
-  button { font:inherit; font-size:13px; font-weight:700; letter-spacing:3px; text-transform:uppercase; color:#9a9488;
-    background:none; border:0; padding:6px 4px; cursor:pointer; }
-  button:hover { color:#e9e4d8; }
-  #power { color:#ffa51e; }
-  #hint { font-size:11px; letter-spacing:1px; color:#55504a; }
-  #pips { display:flex; gap:4px; }
-  #pips i { width:7px; height:7px; background:#2a2622; display:block; }
-  #pips i.lit { background:#ffa51e; }
-  #pips.won i { background:#bfe9ff; }
-  #credit { position:fixed; bottom:8px; right:10px; font-size:10px; letter-spacing:1px; color:#3d3934; text-decoration:none; }
+  #bar { display:flex; flex-direction:column; align-items:center; gap:10px; padding:0 12px; text-align:center; }
+  #btns { display:flex; flex-wrap:wrap; gap:14px; justify-content:center; align-items:flex-start; }
+  .b { display:flex; flex-direction:column; align-items:center; gap:7px; }
+  .b small { font-size:6px; letter-spacing:0; color:#6b635c; text-transform:uppercase; }
+  button { font:inherit; font-size:10px; letter-spacing:1px; text-transform:uppercase; color:#9a9488; cursor:pointer;
+    background:#161210; border:2px solid #3d3934; border-radius:0; padding:9px 10px 8px; box-shadow:3px 3px 0 #000; }
+  button:hover { color:#e9e4d8; border-color:#6b635c; }
+  button:active { transform:translate(2px, 2px); box-shadow:1px 1px 0 #000; }
+  button.act { color:#ffa51e; border-color:#ffa51e; }
+  #lvl { font-size:10px; letter-spacing:1px; color:#e9e4d8; }
+  #hint { font-size:7px; line-height:1.9; color:#6b635c; text-transform:uppercase; }
+  #credit { position:fixed; bottom:10px; left:12px; font-size:6px; color:#3d3934; text-decoration:none; text-transform:uppercase; }
   #credit:hover { color:#9a9488; }
-  body.on #clear, body.on #pause, body.on #hint, body.on #pips { visibility:hidden; }
+  #by { position:fixed; bottom:10px; right:12px; display:flex; align-items:center; gap:8px; font-size:7px; color:#9a9488; text-decoration:none; text-transform:uppercase; }
+  #by img { height:22px; width:auto; display:block; }
+  #by:hover { color:#e9e4d8; }
+  body.intro #bar { visibility:hidden; }
+  body:not(.free) .clear { display:none; }
+  body.intro canvas { cursor:pointer; }
 </style>
 </head>
-<body>
+<body class="intro">
 <canvas id="c" width="64" height="32"></canvas>
 <div id="bar">
-  <button id="power">Turn on</button>
-  <button id="pause">Pause</button>
-  <button id="clear">Clear</button>
-  <span id="pips"></span>
-  <span id="hint">arrows move, space drops, or click a column. P pauses</span>
+  <div id="lvl"></div>
+  <div id="btns">
+    <div class="b"><button id="play">Play</button><small>start or carry on</small></div>
+    <div class="b"><button id="pause">Pause</button><small>hold the pixel</small></div>
+    <div class="b"><button id="power">Turn on</button><small>light your fire</small></div>
+    <div class="b clear"><button id="clear">Clear</button><small>wipe the log</small></div>
+    <div class="b"><button id="menu">Menu</button><small>change mode</small></div>
+  </div>
+  <div id="hint"></div>
 </div>
+<a id="by" href="https://x.com/Tuteth_" target="_blank" rel="noopener"><span>built by</span><img src="tut-logo.png" alt="Tut"></a>
 <a id="credit" href="https://commons.wikimedia.org/wiki/File:WWS_Bonfireburning.ogg" target="_blank" rel="noopener">fire sound: Work With Sounds / Werstas, CC BY 4.0 (edited)</a>
 <audio id="a1" src="fire.m4a" preload="auto"></audio>
 <audio id="a2" src="fire.m4a" preload="auto"></audio>
@@ -45,8 +60,6 @@ var W = 64, H = 32, TOP = 21;                      // TOP = the pixel row just a
 var FX = 14, COLS = 36, ROWS = 22;                 // the play area sits on the log: 36 pixels wide, 22 high
 var FIRE = ['#7a0c08', '#c8200c', '#f05a14', '#ffa51e', '#ffe46a'];
 var RGB = FIRE.map(function (c) { var n = parseInt(c.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; });
-var RARE = 6, RARE_RGB = [[255, 255, 255], [191, 233, 255], [255, 255, 255], [120, 200, 255]], shimmer = 0;   // the rare ember: white-blue, twinkling
-function tone(v, x, y) { return v === RARE ? RARE_RGB[((shimmer >> 2) + x * 3 + y * 5) % 4] : RGB[v - 1]; }
 var cv = document.getElementById('c'), ctx = cv.getContext('2d');
 var powerBtn = document.getElementById('power');
 function hash(x, y) { var h = (x * 73856093) ^ (y * 19349663); h = (h ^ (h >>> 13)) * 1274126177; return (h ^ (h >>> 16)) >>> 0; }
@@ -88,121 +101,196 @@ var VIG = new Float32Array(W * H);                 // soft dark corners
   }
 })();
 
-// ---------- the stack: single pixels, dropped one at a time ----------
+// ---------- the game: fill the outline of a flame, one falling pixel at a time. Each fire is bigger than the last ----------
 var grid = new Uint8Array(COLS * ROWS);            // 0 empty, else fire colour + 1
-var piece = null, on = false, lastX = COLS >> 1, fallAt = 0, FALL = 70;
-function save() { try { localStorage.setItem('yule-log-pixels', Array.prototype.join.call(grid, '')); } catch (e) {} }
-function load() {
-  try { var s = localStorage.getItem('yule-log-pixels'); if (s && s.length === grid.length) for (var i = 0; i < s.length; i++) grid[i] = Math.min(6, +s[i] || 0); } catch (e) {}
-}
-function spawn() {
-  piece = null;
-  for (var d = 0; d < COLS; d++) {                 // start above the last column used, or the nearest one with room
-    var xs = [lastX - d, lastX + d];
-    for (var k = 0; k < 2; k++) if (xs[k] >= 0 && xs[k] < COLS && !grid[xs[k]]) {
-      piece = { x: xs[k], y: 0, col: nextRare ? RARE : 1 + (Math.random() * 5 | 0) }; nextRare = false; fallAt = performance.now() + FALL; return;
-    }
+var LEVELS = 8, level = 1, target = new Uint8Array(COLS), FALL = 110;
+var piece = null, on = false, paused = false, fallAt = 0;
+var state = 'build';                               // build, fail (a pixel fell outside), won (the last fire is built)
+var failAt = null, failUntil = 0, pendingNext = false;
+var lvlEl = document.getElementById('lvl');
+
+// the biggest fire, as a height for every column; smaller fires are the same shape, narrower and lower
+var FINAL = new Uint8Array(COLS);
+(function () {
+  for (var x = 0; x < COLS; x++) {
+    var h = 13 + 5 * Math.sin(x * 0.8) + 3 * Math.sin(x * 2.1 + 1) + (hash(x, 5) % 3);
+    FINAL[x] = Math.max(6, Math.min(19, Math.round(h)));
   }
+})();
+var HALF = [3, 5, 7, 9, 11, 13, 15, 18], TALL = [0.22, 0.32, 0.43, 0.54, 0.66, 0.78, 0.9, 1];
+function outline(L) {
+  var out = new Uint8Array(COLS), c = COLS / 2, w = HALF[L - 1];
+  for (var x = 0; x < COLS; x++) {
+    var d = Math.abs(x + 0.5 - c); if (d > w) continue;
+    out[x] = Math.max(1, Math.round(FINAL[x] * TALL[L - 1] * Math.pow(Math.cos(d / w * Math.PI / 2), 0.6)));
+  }
+  return out;
+}
+function setLevel(L) {
+  level = L; target = outline(L); FALL = 115 - (L - 1) * 10;        // each fire also falls a little faster
+  lvlEl.textContent = 'FIRE ' + L + ' / ' + LEVELS;
+}
+var mode = 'game';                                 // 'game' = fill the growing outlines, 'free' = build your own fire
+function save() {
+  try {
+    var g = Array.prototype.join.call(grid, '');
+    if (mode === 'free') localStorage.setItem('yule-log-free', g); else localStorage.setItem('yule-log-fires', level + ':' + g);
+  } catch (e) {}
+}
+function fill(str) { if (!str || str.length !== grid.length) return false; for (var i = 0; i < grid.length; i++) grid[i] = Math.min(5, +str[i] || 0); return true; }
+function load() {                                  // game: returns the fire you were on
+  try { var s = (localStorage.getItem('yule-log-fires') || '').split(':'), L = +s[0]; if (L >= 1 && L <= LEVELS && fill(s[1])) return L; } catch (e) {}
+  return 1;
+}
+function loadFree() { try { fill(localStorage.getItem('yule-log-free')); } catch (e) {} }
+function height(x) { for (var y = 0; y < ROWS; y++) if (grid[y * COLS + x]) return ROWS - y; return 0; }
+function complete() { for (var x = 0; x < COLS; x++) if (height(x) < target[x]) return false; return true; }
+var SIZES = [[1, 1], [1, 1], [1, 1], [2, 2], [2, 2], [3, 2]];   // build-a-fire blocks: single pixels, 4-pixel and 6-pixel blocks
+function spawn() {                                 // everything comes down the centre; it hangs for a beat first so there is time to steer
+  piece = null; if (state !== 'build') return;
+  var sz = mode === 'free' ? SIZES[Math.random() * SIZES.length | 0] : [1, 1];
+  piece = { x: (COLS >> 1) - (sz[0] >> 1), y: 0, w: sz[0], h: sz[1] }; fallAt = performance.now() + Math.max(FALL, 450);
+}
+function room(x, y) {                              // can the falling block sit with its top-left corner here?
+  if (x < 0 || x + piece.w > COLS || y + piece.h > ROWS) return false;
+  for (var a = 0; a < piece.w; a++) for (var b = 0; b < piece.h; b++) if (grid[(y + b) * COLS + x + a]) return false;
+  return true;
 }
 function moveTo(x) {                               // slide sideways one column at a time, stopping at anything in the way
   if (!piece) return;
-  x = Math.max(0, Math.min(COLS - 1, x));
-  while (piece.x !== x) { var nx = piece.x + (x > piece.x ? 1 : -1); if (grid[piece.y * COLS + nx]) break; piece.x = nx; }
+  x = Math.max(0, Math.min(COLS - piece.w, x));
+  while (piece.x !== x) { var nx = piece.x + (x > piece.x ? 1 : -1); if (!room(nx, piece.y)) break; piece.x = nx; }
 }
-// ---------- the streak: land each pixel touching the last one and the notes climb; ten in a row earns a rare ember ----------
-var STREAK = 10, SCALE = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98, 1760];
-var streak = 0, lastLand = null, nextRare = false, flash = null, AC = null;
-function audio() {
-  try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) {}
-  return AC;
-}
-function note(freq, delay, dur, vol, type) {
-  var a = audio(); if (!a) return;
+function thud() {
   try {
-    var o = a.createOscillator(), g = a.createGain(), t = a.currentTime + delay;
-    o.type = type || 'triangle'; o.frequency.value = freq;
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + 0.02);
+    var A = window.AudioContext || window.webkitAudioContext, a = thud.ac || (thud.ac = new A()), o = a.createOscillator(), g = a.createGain(), t = a.currentTime;
+    o.type = 'triangle'; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(55, t + 0.35);
+    g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.4); o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + 0.45);
   } catch (e) {}
 }
-var pipsEl = document.getElementById('pips');
-(function () { for (var i = 0; i < STREAK; i++) pipsEl.appendChild(document.createElement('i')); })();
-function showStreak() {
-  for (var i = 0; i < STREAK; i++) pipsEl.children[i].className = i < streak ? 'lit' : '';
-  pipsEl.classList.toggle('won', nextRare);
-}
 function land() {
-  var x = piece.x, y = piece.y, rare = piece.col === RARE;
-  grid[y * COLS + x] = piece.col; lastX = x; save();
-  var touching = lastLand && Math.abs(lastLand.x - x) <= 1 && Math.abs(lastLand.y - y) <= 1;
-  lastLand = { x: x, y: y };
-  if (rare) {                                                     // the rare ember lands: a little shimmer of sound
-    note(2093, 0, 0.5, 0.10, 'sine'); note(2637, 0.07, 0.5, 0.09, 'sine'); note(3136, 0.14, 0.7, 0.08, 'sine');
-    flash = { x: x, y: y, until: performance.now() + 500 }; streak = 0;
-  } else {
-    streak = touching ? streak + 1 : 1;
-    note(SCALE[Math.min(streak, STREAK) - 1], 0, 0.22, 0.13);
-    if (streak >= STREAK) {                                       // doo-doo-doo: the next pixel is a rare ember
-      note(1046.5, 0.16, 0.16, 0.16, 'square'); note(1318.51, 0.30, 0.16, 0.16, 'square'); note(1567.98, 0.44, 0.45, 0.17, 'square');
-      nextRare = true; flash = { x: x, y: y, until: performance.now() + 300 };
+  var x = piece.x, y = piece.y, k = ROWS - 1 - y;  // k = height above the log
+  if (mode === 'free') {                           // your own fire: anything goes, nothing can go wrong
+    for (var a = 0; a < piece.w; a++) {            // a block breaks up as it lands: each column settles onto the stack, so there are no holes
+      var cx = x + a, base = height(cx);
+      for (var b = 0; b < piece.h; b++) if (base + b < ROWS - 2) grid[(ROWS - 1 - base - b) * COLS + cx] = colour(cx, base + b, 15);
     }
+    save(); spawn(); return;
   }
-  showStreak(); if (streak >= STREAK) streak = 0;
-  spawn();
+  if (k >= target[x]) {                            // outside the outline: the fire goes out and you start again
+    state = 'fail'; failAt = { x: x, y: y }; failUntil = performance.now() + 1300; piece = null; thud(); return;
+  }
+  grid[y * COLS + x] = colour(x, k, FINAL[x]);
+  save();
+  if (complete()) levelDone(); else spawn();
 }
-function step() { if (!piece) return; if (piece.y + 1 < ROWS && !grid[(piece.y + 1) * COLS + piece.x]) piece.y++; else land(); }
-function drop() { if (!piece) return; while (piece.y + 1 < ROWS && !grid[(piece.y + 1) * COLS + piece.x]) piece.y++; land(); }
+function colour(x, k, full) {                      // hot yellow at the log, red at the tips, with a little scatter
+  var heat = 4 - Math.round(k / full * 4.2) + (hash(x, k) % 3 === 0 ? (hash(k, x) % 2 ? 1 : -1) : 0);
+  return 1 + Math.max(0, Math.min(4, heat));
+}
+function step() { if (!piece) return; if (room(piece.x, piece.y + 1)) piece.y++; else land(); }
+function drop() { if (!piece) return; while (room(piece.x, piece.y + 1)) piece.y++; land(); }
+function restart() { grid.fill(0); state = 'build'; failAt = null; pendingNext = false; setLevel(1); save(); spawn(); }
+function bells() {                                 // jingle jingle: a few shakes of sleigh bells
+  try {
+    var A = window.AudioContext || window.webkitAudioContext, a = thud.ac || (thud.ac = new A());
+    if (a.state === 'suspended') a.resume();
+    [0, 0.13, 0.32, 0.45, 0.66].forEach(function (at, n) {
+      var t = a.currentTime + at, long = n === 4 ? 0.6 : 0.13;
+      [2637, 3520, 4186, 5274, 6272].forEach(function (f) {
+        var o = a.createOscillator(), g = a.createGain();
+        o.type = 'sine'; o.frequency.value = f * (0.985 + Math.random() * 0.03);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.05, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + long);
+        o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + long + 0.05);
+      });
+    });
+  } catch (e) {}
+}
+function levelDone() {                             // the outline is full: bells, and the fire lights and burns until you press Play
+  piece = null; bells();
+  if (level >= LEVELS) { state = 'won'; turnOn(); lvlEl.textContent = 'ROARING'; return; }
+  pendingNext = true; turnOn();
+}
 
 // ---------- the fire: the pixels exactly as laid are the template; the fire is that template, moving ----------
-var tmpl = new Uint8Array(COLS * ROWS), colH = new Uint8Array(COLS), sparks = [], rares = [], maxH = 1, ftick = 0;
+var tmpl = new Uint8Array(COLS * ROWS), colH = new Uint8Array(COLS), sparks = [], maxH = 1, ftick = 0;
 function lightUp() {
-  tmpl.set(grid); sparks.length = 0; rares.length = 0; maxH = 1;
-  for (var i = 0; i < grid.length; i++) if (grid[i] === RARE) rares.push([i % COLS, ROWS - 1 - ((i / COLS) | 0)]);   // [column, height above the log]
-  for (var x = 0; x < COLS; x++) { var h = 0; for (var y = 0; y < ROWS; y++) if (grid[y * COLS + x]) { h = ROWS - y; break; } colH[x] = h; if (h > maxH) maxH = h; }
+  tmpl.set(grid); sparks.length = 0; maxH = 1;
+  for (var x = 0; x < COLS; x++) { colH[x] = height(x); if (colH[x] > maxH) maxH = colH[x]; }
 }
 function burn() {
   ftick++;
-  if (Math.random() < 0.3 && sparks.length < 12) {            // a pixel breaks off the top of a column and drifts up
+  if (Math.random() < 0.1 + maxH * 0.02 && sparks.length < 6 + maxH) {       // bigger fires throw more sparks
     var x = Math.random() * COLS | 0, h = colH[x];
     if (h) sparks.push({ x: FX + x, y: TOP - h, col: tmpl[(ROWS - h) * COLS + x], life: 5 + (Math.random() * 9 | 0) });
   }
-  shimmer += 3;
-  if (sparks.length < 40) for (var r = 0; r < rares.length; r++) if (Math.random() < 0.3)            // rare embers keep throwing sparks
-    sparks.push({ x: FX + rares[r][0], y: TOP - rares[r][1] - 1, col: RARE, life: 6 + (Math.random() * 10 | 0) });
   for (var i = sparks.length - 1; i >= 0; i--) {
     var s = sparks[i]; s.y--; if (Math.random() < 0.35) s.x += Math.random() < 0.5 ? -1 : 1;
     if (--s.life <= 0 || s.y < 0 || s.x < 0 || s.x >= W) sparks.splice(i, 1);
   }
 }
 function flame(put) {
-  var wind = Math.sin(ftick * 0.13) * 1.1, span = Math.max(8, maxH);
-  for (var k = 0; k < ROWS; k++) {                             // k = height above the log
-    var lift = k / span, sway = Math.round((Math.sin(ftick * 0.33 + k * 0.4) * 1.5 + wind) * lift);
+  var wild = 0.6 + maxH / 20 * 0.8;                                          // bigger fires move more
+  var wind = Math.sin(ftick * 0.13) * 1.1 * wild, span = Math.max(8, maxH);
+  for (var k = 0; k < ROWS; k++) {                                           // k = height above the log
+    var lift = k / span, sway = Math.round((Math.sin(ftick * 0.33 + k * 0.4) * 1.5 * wild + wind) * lift);
     for (var x = 0; x < COLS; x++) {
       var sx = x - sway; if (sx < 0 || sx >= COLS) continue;
       var h = colH[sx]; if (!h) continue;
-      var grow = 1 + 0.17 * Math.sin(ftick * 0.5 + sx * 0.45) + 0.08 * Math.sin(ftick * 0.93 + sx * 1.9);   // each column swells and sinks
+      var grow = 1 + (0.17 * Math.sin(ftick * 0.5 + sx * 0.45) + 0.08 * Math.sin(ftick * 0.93 + sx * 1.9)) * wild;   // each column swells and sinks
       var sk = Math.floor(k / grow); if (sk >= h) continue;
-      if (sk === h - 1 && hash(sx + ftick * 7, k) % 4 === 0) continue;                                      // tips flicker
-      put(FX + x, TOP - k, tone(tmpl[(ROWS - 1 - sk) * COLS + sx], sx, sk));
+      if (sk === h - 1 && hash(sx + ftick * 7, k) % 4 === 0) continue;                                              // tips flicker
+      put(FX + x, TOP - k, RGB[tmpl[(ROWS - 1 - sk) * COLS + sx] - 1]);
     }
   }
-  sparks.forEach(function (s) { put(s.x, s.y, s.col === RARE ? RARE_RGB[s.life > 6 ? 0 : s.life > 3 ? 1 : 3] : RGB[Math.max(0, s.col - 1 - (s.life < 3 ? 2 : s.life < 6 ? 1 : 0))]); });
+  sparks.forEach(function (s) { put(s.x, s.y, RGB[Math.max(0, s.col - 1 - (s.life < 3 ? 2 : s.life < 6 ? 1 : 0))]); });
 }
 
 // ---------- drawing ----------
+// ---------- the landing screen: just the scene and one PLAY button, drawn in the same pixels ----------
+var intro = 'play', choice = 0;                    // 'play' = the first button, 'menu' = the two choices, false = in the game
+var CHOICES = ['BUILD A FIRE', 'PLAY THE GAME'];
+var GLYPH = {
+  A: ['010', '101', '111', '101', '101'], B: ['110', '101', '110', '101', '110'], D: ['110', '101', '101', '101', '110'],
+  E: ['111', '100', '110', '100', '111'], F: ['111', '100', '110', '100', '100'], G: ['011', '100', '101', '101', '011'],
+  H: ['101', '101', '111', '101', '101'], I: ['111', '010', '010', '010', '111'], L: ['100', '100', '100', '100', '111'],
+  M: ['101', '111', '111', '101', '101'], P: ['111', '101', '111', '100', '100'], R: ['110', '101', '110', '101', '101'],
+  T: ['111', '010', '010', '010', '010'], U: ['101', '101', '101', '101', '111'], Y: ['101', '101', '010', '010', '010']
+};
+function drawIntro(d) {
+  var i, o, lit = (Date.now() / 450 | 0) % 2;
+  function put(x, y, c) { if (x < 0 || x >= W || y < 0 || y >= H) return; var o = (y * W + x) * 4; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; }
+  function button(text, top, active) {             // a boxed pixel button, centred, 11 pixels tall
+    var tw = text.length * 4 - 1, x0 = Math.floor((W - tw) / 2) - 4, x1 = x0 + tw + 7, x, y;
+    for (y = top + 1; y <= top + 11; y++) for (x = x0 + 1; x <= x1 + 1; x++) put(x, y, [0, 0, 0]);
+    for (y = top; y <= top + 10; y++) for (x = x0; x <= x1; x++)
+      put(x, y, (y === top || y === top + 10 || x === x0 || x === x1) ? (active ? (lit ? RGB[4] : RGB[3]) : [107, 99, 92]) : [22, 18, 16]);
+    text.split('').forEach(function (ch, n) {
+      if (GLYPH[ch]) GLYPH[ch].forEach(function (row, r) { for (var c = 0; c < 3; c++) if (row[c] === '1') put(x0 + 4 + n * 4 + c, top + 3 + r, active ? RGB[4] : [154, 148, 136]); });
+    });
+  }
+  for (i = 0; i < W * H; i++) { o = i * 4; d[o] *= 0.5; d[o + 1] *= 0.5; d[o + 2] *= 0.5; }          // the room, dimmed
+  if (intro === 'play') button('PLAY', 10, true);
+  else { button(CHOICES[0], 3, choice === 0); button(CHOICES[1], 17, choice === 1); }
+}
+var EDGE = [150, 30, 14], ASH = [[120, 114, 108], [92, 87, 82], [140, 134, 128]];
 function render() {
   ctx.drawImage(bg, 0, 0);
-  var img = ctx.getImageData(0, 0, W, H), d = img.data, x, y, i, o;
+  var img = ctx.getImageData(0, 0, W, H), d = img.data, x, y, k, i, o;
   function put(x, y, c) { if (x < 0 || x >= W || y < 0 || y >= H) return; var o = (y * W + x) * 4; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; }
+  function tint(x, y, c, a) { var o = (y * W + x) * 4; d[o] += (c[0] - d[o]) * a; d[o + 1] += (c[1] - d[o + 1]) * a; d[o + 2] += (c[2] - d[o + 2]) * a; }
+  if (intro) { drawIntro(d); ctx.putImageData(img, 0, 0); return; }
   if (on) {
     flame(put);
     CRACKS.forEach(function (p, k) { put(p[0], p[1], RGB[2 + ((ftick + k * 3) >> 2) % 3]); });
   } else {
-    for (y = 0; y < ROWS; y++) for (x = 0; x < COLS; x++) if (grid[y * COLS + x]) put(FX + x, y, tone(grid[y * COLS + x], x, y));
-    if (piece) put(FX + piece.x, piece.y, tone(piece.col, piece.x, 0));
-    shimmer++;
-    if (flash) { if (performance.now() < flash.until) put(FX + flash.x, flash.y, [255, 255, 255]); else flash = null; }
+    if (state === 'build') for (x = 0; x < COLS; x++) for (k = 0; k < target[x]; k++) {       // the outline still to fill
+      var edge = k === target[x] - 1 || x === 0 || x === COLS - 1 || target[x - 1] <= k || target[x + 1] <= k;
+      tint(FX + x, TOP - k, EDGE, edge ? 0.5 : 0.1);
+    }
+    for (y = 0; y < ROWS; y++) for (x = 0; x < COLS; x++) if (grid[y * COLS + x]) put(FX + x, y, state === 'fail' ? ASH[hash(x, y) % 3] : RGB[grid[y * COLS + x] - 1]);
+    if (failAt) put(FX + failAt.x, failAt.y, [40, 36, 33]);
+    if (piece) for (var pa = 0; pa < piece.w; pa++) for (var pb = 0; pb < piece.h; pb++) put(FX + piece.x + pa, piece.y + pb, RGB[1]);
     CRACKS.forEach(function (p, k) { put(p[0], p[1], RGB[2 + (k % 2)]); });
   }
   var flick = on ? 1 + 0.035 * Math.sin(ftick * 1.3) + 0.02 * Math.sin(ftick * 0.37) : 1;
@@ -211,7 +299,10 @@ function render() {
 }
 var burnAt = 0;
 function loop(t) {
-  if (on) { if (t >= burnAt) { burn(); burnAt = t + 95; } }          // about 10 frames a second, for the GIF feel
+  if (intro) { render(); requestAnimationFrame(loop); return; }
+  if (on) {
+    if (t >= burnAt) { burn(); burnAt = t + 95; }                  // about 10 frames a second, for the GIF feel
+  } else if (state === 'fail') { if (t >= failUntil) restart(); }
   else if (piece && !paused && t >= fallAt) { step(); fallAt = t + FALL; }
   render(); requestAnimationFrame(loop);
 }
@@ -240,19 +331,58 @@ function soundOff() {
   }, 60);
 }
 
-// ---------- controls ----------
-var paused = false, pauseBtn = document.getElementById('pause');
-function setPause(v) { paused = v; pauseBtn.textContent = paused ? 'Resume' : 'Pause'; fallAt = performance.now() + FALL; }
-pauseBtn.addEventListener('click', function () { setPause(!paused); pauseBtn.blur(); });
-function toggle() {
-  on = !on; document.body.classList.toggle('on', on); powerBtn.textContent = on ? 'Turn off' : 'Turn on';
-  if (on) { setPause(false); piece = null; lightUp(); soundOn(); } else { soundOff(); spawn(); }
+// ---------- controls: play, pause, turn on ----------
+var playBtn = document.getElementById('play'), pauseBtn = document.getElementById('pause');
+function buttons() {
+  playBtn.classList.toggle('act', !on && !paused); pauseBtn.classList.toggle('act', !on && paused); powerBtn.classList.toggle('act', on);
 }
-powerBtn.addEventListener('click', function () { toggle(); powerBtn.blur(); });
-document.getElementById('clear').addEventListener('click', function (e) { grid.fill(0); save(); lastX = COLS >> 1; streak = 0; lastLand = null; nextRare = false; showStreak(); spawn(); e.currentTarget.blur(); });
+function setPause(v) { paused = v; fallAt = performance.now() + Math.max(FALL, 450); buttons(); }
+function turnOn() { if (on || state === 'fail') return; on = true; document.body.classList.add('on'); piece = null; lightUp(); soundOn(); buttons(); }
+function turnOff() {
+  on = false; document.body.classList.remove('on'); soundOff();
+  if (pendingNext) { pendingNext = false; setLevel(level + 1); save(); }      // the next, bigger outline
+  spawn(); buttons();
+}
+function play() {                                  // start, carry on after a pause, or leave the fire and go on to the next one
+  if (state === 'fail') return;
+  if (on) turnOff();
+  if (state === 'won') restart();
+  setPause(false);
+}
+var hintEl = document.getElementById('hint');
+function begin(m) {                                // leave the menu and start one of the two modes
+  mode = m; intro = false; grid.fill(0); state = 'build'; failAt = null; pendingNext = false;
+  document.body.classList.remove('intro'); document.body.classList.toggle('free', mode === 'free');
+  if (mode === 'free') {
+    loadFree(); target.fill(0); FALL = 90; lvlEl.textContent = 'YOUR FIRE';
+    hintEl.innerHTML = 'stack embers on the log any way you like, then turn it on<br>arrows move &middot; space drops &middot; or tap a column';
+  } else {
+    setLevel(load()); if (complete()) { if (level < LEVELS) setLevel(level + 1); else setLevel(1), grid.fill(0); }
+    hintEl.innerHTML = 'fill the outline to light the fire &middot; one pixel outside and you start again<br>arrows move &middot; space drops &middot; or tap a column';
+  }
+  spawn(); play();
+}
+function toMenu() {                                // back to the two choices; whatever you built is kept
+  if (state === 'fail') return;
+  if (on) { on = false; document.body.classList.remove('on'); soundOff(); if (pendingNext) { pendingNext = false; setLevel(level + 1); save(); } }
+  piece = null; intro = 'menu'; document.body.classList.add('intro'); buttons();
+}
+function pick(e) { var r = cv.getBoundingClientRect(); return (e.clientY - r.top) / r.height < 0.5 ? 0 : 1; }
+document.getElementById('menu').addEventListener('click', toMenu);
+document.getElementById('clear').addEventListener('click', function (e) { if (mode === 'free' && !on) { grid.fill(0); save(); spawn(); } e.currentTarget.blur(); });
+function pause() { if (!on && state !== 'fail') setPause(true); }
+playBtn.addEventListener('click', function () { play(); playBtn.blur(); });
+pauseBtn.addEventListener('click', function () { pause(); pauseBtn.blur(); });
+powerBtn.addEventListener('click', function () { turnOn(); powerBtn.blur(); });
 addEventListener('keydown', function (e) {
-  if (e.key === 'Enter') { toggle(); return; }
-  if (!on && (e.key === 'p' || e.key === 'P')) { setPause(!paused); return; }
+  if (intro) {
+    if (intro === 'menu' && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) choice = 1 - choice;
+    else if (e.key === 'Enter' || e.key === ' ') { if (intro === 'play') intro = 'menu'; else begin(choice ? 'game' : 'free'); }
+    else return;
+    e.preventDefault(); return;
+  }
+  if (e.key === 'Enter') { if (on || paused) play(); else turnOn(); return; }
+  if (e.key === 'p' || e.key === 'P') { if (on || paused) play(); else pause(); return; }
   if (on || paused || !piece) return;
   if (e.key === 'ArrowLeft') moveTo(piece.x - 1); else if (e.key === 'ArrowRight') moveTo(piece.x + 1);
   else if (e.key === ' ' || e.key === 'ArrowDown') drop(); else return;
@@ -260,27 +390,52 @@ addEventListener('keydown', function (e) {
 });
 // mouse or finger: point at a column and let go, and the pixel drops there
 var held = false;
-function column(e) { var r = cv.getBoundingClientRect(); return Math.floor((e.clientX - r.left) / r.width * W) - FX; }
-cv.addEventListener('pointerdown', function (e) { if (on || paused) return; cv.setPointerCapture(e.pointerId); held = true; moveTo(column(e)); });
-cv.addEventListener('pointermove', function (e) { if (held && !on) moveTo(column(e)); });
-cv.addEventListener('pointerup', function (e) { if (held && !on) { moveTo(column(e)); drop(); } held = false; });
+function column(e) { var r = cv.getBoundingClientRect(); return Math.floor((e.clientX - r.left) / r.width * W) - FX - (piece ? piece.w >> 1 : 0); }
+cv.addEventListener('pointerdown', function (e) { if (intro) { if (intro === 'play') intro = 'menu'; else begin(pick(e) ? 'game' : 'free'); return; } if (on || paused || !piece) return; cv.setPointerCapture(e.pointerId); held = true; moveTo(column(e)); });
+cv.addEventListener('pointermove', function (e) { if (intro === 'menu') choice = pick(e); else if (held && !on) moveTo(column(e)); });
+cv.addEventListener('pointerup', function (e) { if (held && !on && piece) { moveTo(column(e)); drop(); } held = false; });
 cv.addEventListener('pointercancel', function () { held = false; });
 
 function fit() {
-  var k = Math.max(1, Math.floor(Math.min((innerWidth - 24) / W, (innerHeight - 90) / H)));
+  var k = Math.max(1, Math.floor(Math.min((innerWidth - 24) / W, (innerHeight - 170) / H)));
   cv.style.width = (W * k) + 'px'; cv.style.height = (H * k) + 'px';
 }
 addEventListener('resize', fit);
 
-load(); spawn(); fit(); requestAnimationFrame(loop);
+setLevel(1); buttons(); fit(); requestAnimationFrame(loop);
 
-// test hook, not used in play: log.html#demo fills a sample stack; #demo-on also lights it
-if (location.hash.indexOf('#demo') === 0) {
-  grid.fill(0);
-  for (var dx = 0; dx < COLS; dx++) { var dh = Math.round(4 + 7 * Math.pow(Math.sin(dx / COLS * Math.PI), 1.5) + (hash(dx, 3) % 5) + 4 * Math.sin(dx * 0.9)); for (var dk = 0; dk < dh && dk < ROWS; dk++) grid[(ROWS - 1 - dk) * COLS + dx] = 1 + Math.max(0, Math.min(4, 4 - Math.round(dk / dh * 4) + (hash(dx, dk) % 3) - 1)); }
-  [9, 24].forEach(function (rx) { for (var ry = 0; ry < ROWS; ry++) if (grid[ry * COLS + rx]) { grid[ry * COLS + rx] = RARE; break; } });
-  streak = 6; showStreak(); spawn();
-  if (location.hash.indexOf('#demo-on') === 0) { on = true; document.body.classList.add('on'); powerBtn.textContent = 'Turn off'; piece = null; lightUp(); ftick = +location.hash.split('=')[1] || 0; }
+// test hook, not used in play: #fire=5 shows the outline for fire 5 with the earlier fires already built; #fire=5-on shows fire 5 built and burning
+if (location.hash.indexOf('#fire=') === 0) {
+  var hv = location.hash.slice(6).split('-'), hl = Math.max(1, Math.min(LEVELS, +hv[0] || 1)), lit = hv[1] === 'on';
+  grid.fill(0); state = 'build';
+  var built = outline(lit ? hl : Math.max(1, hl - 1));
+  if (lit || hl > 1) for (var dx = 0; dx < COLS; dx++) for (var dk = 0; dk < built[dx]; dk++) {
+    var dh = 4 - Math.round(dk / FINAL[dx] * 4.2) + (hash(dx, dk) % 3 === 0 ? (hash(dk, dx) % 2 ? 1 : -1) : 0);
+    grid[(ROWS - 1 - dk) * COLS + dx] = 1 + Math.max(0, Math.min(4, dh));
+  }
+  intro = false; document.body.classList.remove('intro'); paused = false;
+  setLevel(hl); spawn();
+  if (lit) { on = true; document.body.classList.add('on'); piece = null; lightUp(); ftick = 7; }
+  buttons();
+}
+if (location.hash === '#menu') intro = 'menu';
+if (location.hash === '#free') {                    // also drops a mix of blocks and reports whether the stack has any holes
+  try { localStorage.removeItem('yule-log-free'); } catch (e) {}
+  begin('free');
+  for (var fn = 0; fn < 60; fn++) { spawn(); moveTo(Math.random() * COLS | 0); drop(); }
+  var holes = 0, count = 0;
+  for (var fx = 0; fx < COLS; fx++) { var seen = false; for (var fy = 0; fy < ROWS; fy++) { if (grid[fy * COLS + fx]) { seen = true; count++; } else if (seen) holes++; } }
+  document.title = 'free: ' + count + ' pixels from 60 blocks, holes: ' + holes;
+}
+// self-check, not used in play: #selftest plays fire 1 correctly, then drops one outside, and reports in the page title
+if (location.hash === '#selftest') {
+  var log = []; intro = false; paused = false; restart();
+  for (var tx = 0; tx < COLS; tx++) for (var tk = 0; tk < target[tx]; tk++) { piece = { x: tx, y: 0, w: 1, h: 1 }; drop(); }
+  log.push('fire1 full -> lit:' + on + ' next queued:' + pendingNext);
+  play(); log.push('after fire -> level:' + level + ' falling:' + !!piece + ' kept:' + (height(COLS >> 1) > 0));
+  piece = { x: 0, y: 0, w: 1, h: 1 }; drop(); log.push('outside drop -> state:' + state);
+  failUntil = 0; loop(performance.now()); log.push('then -> level:' + level + ' state:' + state + ' empty:' + (height(COLS >> 1) === 0));
+  document.title = log.join(' | ');
 }
 })();
 </script>

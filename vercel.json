@@ -1,6 +1,12 @@
 {
   "redirects": [
     {
+      "source": "/",
+      "has": [{ "type": "host", "value": "yule-log-nu.vercel.app" }],
+      "destination": "https://yule.tut.house/",
+      "permanent": false
+    },
+    {
       "source": "/:path*",
       "has": [{ "type": "host", "value": "yule-log-nu.vercel.app" }],
       "destination": "https://yule.tut.house/:path*",

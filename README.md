@@ -6,10 +6,11 @@ A tiny pixel yule log you build yourself. The whole scene is a 64 by 32 pixel gr
 - Land each pixel touching the last one and the notes climb. Ten in a row earns a rare ember.
 - Turn it on and the pixels you laid become the fire: same pixels, same colours, moving.
 - Turn it off and rebuild whenever you like.
+- Finish a fire in the game and a window offers three choices: next fire, watch this fire, or freeform play.
 
 ## How to play
 
-Press PLAY and a how-to-play window opens over the game, with short clips of the real game being played. It opens every time and has a Skip button. The clips and images are in `tutorial/`.
+Press PLAY and a how-to-play window opens over the game, with short clips of the real game being played. It runs by itself, opens every time, and has Next, Back and Skip. The clips and images are in `tutorial/`.
 
 ## Controls
 

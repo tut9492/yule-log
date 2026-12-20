@@ -38,7 +38,16 @@
   #pre p { margin:0; font-size:7px; line-height:1.9; color:#9a9488; text-transform:uppercase; text-align:center; }
   body.intro #pre { display:flex; }
   .panel { position:fixed; inset:0; display:none; align-items:center; justify-content:center; padding:16px; background:rgba(0,0,0,0.82); z-index:9; }
-  body.tvp #tvp, body.how #how { display:flex; }
+  body.tvp #tvp, body.how #how, body.done #done, body.addp #addp { display:flex; }
+  .panel .plain { font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size:15px; line-height:1.5; text-transform:none; color:#e9e4d8; }
+  #done { background:rgba(0,0,0,0.28); align-items:flex-start; padding-top:5vh; }     /* light, and up top, so the fire you just lit stays in view */
+  .panel .col { display:flex; flex-direction:column; gap:10px; align-items:stretch; }
+  .panel .col button { font-size:11px; padding:13px 12px 12px; }
+  #apq { width:min(52vh, 300px); height:min(52vh, 300px); align-self:center; image-rendering:pixelated; image-rendering:crisp-edges; border:6px solid #fff; }
+  #apc { align-self:center; font-size:16px; letter-spacing:6px; color:#ffa51e; }
+  #hwk { font-size:8px; color:#ffe46a; letter-spacing:1px; }
+  #hwbar { height:4px; background:#3d3934; }
+  #hwbar i { display:block; height:100%; width:0; background:#ffa51e; }
   .panel .box.wide { max-width:680px; width:100%; }
   #hwm { background:#000; border:2px solid #3d3934; aspect-ratio:5 / 3; display:flex; align-items:center; justify-content:center; overflow:hidden; }
   #hwm > video, #hwm > img { width:100%; height:100%; object-fit:contain; display:block; }
@@ -118,9 +127,27 @@
   <div id="hint"></div>
 </div>
 </div>
+<div id="done" class="panel">
+  <div class="box">
+    <h1 id="dnt"></h1>
+    <p class="plain" id="dnp"></p>
+    <div class="col"><button id="dn0">Next fire</button><button id="dn1">Watch this fire</button><button id="dn2">Freeform play</button></div>
+  </div>
+</div>
+<div id="addp" class="panel">
+  <div class="box">
+    <h1>Add your phone</h1>
+    <p class="plain">Scan this code with your phone camera and tap the link. Your phone becomes the controller, so you can play from the couch.</p>
+    <canvas id="apq" width="1" height="1"></canvas>
+    <div id="apc"></div>
+    <button class="close" id="apskip">Play without a phone</button>
+  </div>
+</div>
 <div id="how" class="panel">
   <div class="box wide">
+    <div id="hwk"></div>
     <h1 id="hwt"></h1>
+    <div id="hwbar"><i id="hwp"></i></div>
     <div id="hwm"></div>
     <p id="hwc"></p>
     <div class="nav"><span id="hws"></span><button id="hwback">Back</button><button id="hwnext">Next</button><button id="hwskip">Skip</button></div>
@@ -143,8 +170,7 @@
 <a id="credit" href="https://pixabay.com/" target="_blank" rel="noopener">fire sound: SoundReality on Pixabay</a>
 <div id="qr"><div>play from your phone</div><canvas id="qrc" width="1" height="1"></canvas><div>scan with your camera</div><div id="qrcode"></div></div>
 <div id="pad"></div>
-<audio id="a1" src="fire.m4a" preload="auto"></audio>
-<audio id="a2" src="fire.m4a" preload="auto"></audio>
+<audio id="a1" src="fire.m4a" preload="auto" loop></audio>
 <script>
 (function () {
 'use strict';
@@ -329,8 +355,9 @@ function bells() {                                 // jingle jingle: a few shake
 }
 function levelDone() {                             // the outline is full: bells, and the fire lights and burns until you press Play
   piece = null; bells();
-  if (level >= LEVELS) { state = 'won'; turnOn(); lvlEl.textContent = 'ROARING. YOU BUILT ALL ' + LEVELS; return; }
-  pendingNext = true; lvlEl.textContent = 'FIRE ' + level + ' DONE'; turnOn();
+  if (level >= LEVELS) { state = 'won'; turnOn(); lvlEl.textContent = 'ROARING. YOU BUILT ALL ' + LEVELS; }
+  else { pendingNext = true; lvlEl.textContent = 'FIRE ' + level + ' DONE'; turnOn(); }
+  setTimeout(openDone, 1600);                      // let the fire catch and the bells ring, then ask what is next
 }
 
 // ---------- the fire: the pixels exactly as laid are the template; the fire is that template, moving ----------
@@ -418,8 +445,6 @@ function render() {
   if (on) {
     flame(put);
     CRACKS.forEach(function (p, k) { put(p[0], p[1], RGB[2 + ((ftick + k * 3) >> 2) % 3]); });
-    if ((pendingNext || state === 'won') && !isFull() && ftick - litAt > 25 && ((ftick - litAt) / 8 | 0) % 2 === 0)       // after a moment to enjoy it, say what to do next
-      banner(put, state === 'won' ? 'PLAY AGAIN' : 'NEXT FIRE: PLAY');
   } else {
     if (state === 'build') for (x = 0; x < COLS; x++) for (k = 0; k < target[x]; k++) {       // the outline still to fill
       var edge = k === target[x] - 1 || x === 0 || x === COLS - 1 || target[x - 1] <= k || target[x + 1] <= k;
@@ -444,27 +469,24 @@ function loop(t) {
   render(); requestAnimationFrame(loop);
 }
 
-// ---------- sound: one real fire recording, two players handing over to each other so it never stops ----------
-var players = [document.getElementById('a1'), document.getElementById('a2')], cur = 0, soundTimer = null, master = 0;
+// ---------- sound: one real fire recording set to loop, so it keeps going for as long as the fire is on ----------
+var fireSound = document.getElementById('a1'), players = [fireSound], soundTimer = null, master = 0;
+fireSound.loop = true;
+fireSound.addEventListener('ended', function () { if (on) { fireSound.currentTime = 0; var p = fireSound.play(); if (p && p.catch) p.catch(function () {}); } });   // belt and braces for browsers that ignore loop
 function soundOn() {
-  clearInterval(soundTimer); master = 0;
-  var a = players[cur]; a.volume = 0; a.currentTime = 0; var pr = a.play(); if (pr && pr.catch) pr.catch(function () {});
+  clearInterval(soundTimer);
+  if (fireSound.paused) { master = 0; fireSound.volume = 0; var pr = fireSound.play(); if (pr && pr.catch) pr.catch(function () {}); }
   soundTimer = setInterval(function () {
-    master = Math.min(1, master + 0.06);
-    var a = players[cur], b = players[1 - cur], left = (a.duration || 180) - a.currentTime, X = 2.5;
-    if (left < X) {
-      if (b.paused) { b.currentTime = 0; b.volume = 0; var p = b.play(); if (p && p.catch) p.catch(function () {}); }
-      var k = Math.max(0, left / X); a.volume = master * k; b.volume = master * (1 - k);
-      if (left < 0.15 || a.ended) { a.pause(); cur = 1 - cur; }
-    } else a.volume = master;
+    master = Math.min(1, master + 0.06); fireSound.volume = master;
+    if (on && fireSound.paused) { var p = fireSound.play(); if (p && p.catch) p.catch(function () {}); }       // if the browser stopped it, start it again
+    if (master >= 1 && !fireSound.paused) { clearInterval(soundTimer); soundTimer = setInterval(function () { if (on && fireSound.paused) { var q = fireSound.play(); if (q && q.catch) q.catch(function () {}); } }, 2000); }
   }, 100);
 }
 function soundOff() {
   clearInterval(soundTimer);
   soundTimer = setInterval(function () {
-    master = Math.max(0, master - 0.12);
-    players.forEach(function (p) { p.volume = Math.min(p.volume, master); });
-    if (master <= 0) { clearInterval(soundTimer); players.forEach(function (p) { p.pause(); }); }
+    master = Math.max(0, master - 0.12); fireSound.volume = master;
+    if (master <= 0) { clearInterval(soundTimer); fireSound.pause(); }
   }, 60);
 }
 
@@ -501,7 +523,7 @@ function begin(m) {                                // leave the menu and start o
     setLevel(load()); if (complete()) { if (level < LEVELS) setLevel(level + 1); else setLevel(1), grid.fill(0); }
     hintEl.innerHTML = 'fill the outline to light the fire &middot; one pixel outside and you start again<br>arrows move &middot; space drops &middot; or tap a column';
   }
-  spawn(); play();
+  spawn(); play(); askPhone();
 }
 function toMenu() {                                // back to the two choices; whatever you built is kept
   if (state === 'fail') return;
@@ -527,13 +549,16 @@ function unlock() {                                // browsers only allow sound 
 function bigScreen() { return innerWidth >= 700 && !(window.matchMedia && matchMedia('(pointer: coarse)').matches); }
 function toChoices() { intro = 'menu'; unlock(); if (bigScreen() && location.protocol !== 'file:') openRoom(); }
 function drawQR(text) {
-  var q = qrcode(0, 'M'); q.addData(text); q.make();
-  var n = q.getModuleCount(), c = document.getElementById('qrc'), g = c.getContext('2d');
-  c.width = c.height = n + 4; g.fillStyle = '#e9e4d8'; g.fillRect(0, 0, n + 4, n + 4); g.fillStyle = '#161210';
-  for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) if (q.isDark(y, x)) g.fillRect(x + 2, y + 2, 1, 1);
+  var q = qrcode(0, 'M'); q.addData(text); q.make(); var n = q.getModuleCount();
+  [['qrc', '#e9e4d8', '#161210'], ['apq', '#ffffff', '#000000']].forEach(function (t) {       // the corner panel, and the "add your phone" window
+    var c = document.getElementById(t[0]), g = c.getContext('2d');
+    c.width = c.height = n + 4; g.fillStyle = t[1]; g.fillRect(0, 0, n + 4, n + 4); g.fillStyle = t[2];
+    for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) if (q.isDark(y, x)) g.fillRect(x + 2, y + 2, 1, 1);
+  });
+  document.getElementById('apc').textContent = tv.code;
 }
 function openRoom() {
-  if (tv) { document.body.classList.add('qr'); return; }
+  if (tv) { if (!document.body.classList.contains('addp')) document.body.classList.add('qr'); return; }
   var letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ', code = '';
   for (var i = 0; i < 4; i++) code += letters[Math.random() * letters.length | 0];
   tv = { code: code };
@@ -541,9 +566,9 @@ function openRoom() {
     drawQR(location.origin + location.pathname + '?pad=' + code);
     document.getElementById('qrcode').textContent = code;
     var peer = tv.peer = new Peer('yule-log-tv-' + code);
-    peer.on('open', function () { if (!phones) document.body.classList.add('qr'); });
+    peer.on('open', function () { if (!phones && !document.body.classList.contains('addp') && intro) document.body.classList.add('qr'); });
     peer.on('connection', function (c) {
-      c.on('open', function () { phones++; document.body.classList.remove('qr'); phoneBtn.textContent = 'Phone on'; });
+      c.on('open', function () { phones++; document.body.classList.remove('qr'); phoneBtn.textContent = 'Phone on'; closeAsk(); });
       c.on('data', remote);
       c.on('close', function () { phones = Math.max(0, phones - 1); if (!phones) phoneBtn.textContent = 'Phone'; });
     });
@@ -554,6 +579,12 @@ function openRoom() {
 function remote(m) {                               // one press from a phone
   var c = m && m.c; if (!c || state === 'fail') return;
   if (document.body.classList.contains('how')) closeHow();          // a phone has joined and is pressing things: get the window out of the way
+  closeAsk();
+  if (doneOpen()) {                                                   // the three choices: left and right move, drop picks, play goes on
+    if (c === 'left') { doneSel = (doneSel + 2) % 3; doneMark(); } else if (c === 'right') { doneSel = (doneSel + 1) % 3; doneMark(); }
+    else if (c === 'drop') doneChoose(doneSel, false); else if (c === 'play') doneChoose(0, false); else if (c === 'full') doneChoose(1, false);
+    return;
+  }
   if (intro === 'play') { toChoices(); return; }
   if (intro === 'menu') {
     if (c === 'left') choice = 0; else if (c === 'right') choice = 1; else if (c === 'drop' || c === 'play') begin(choice ? 'game' : 'free');
@@ -567,12 +598,18 @@ phoneBtn.addEventListener('click', function () { if (document.body.classList.con
 window.__yule = function (cmd) {
   if (cmd === 'finish' && mode === 'game' && state === 'build' && !on) { for (var fx = 0; fx < COLS; fx++) while (state === 'build' && !on && height(fx) < target[fx]) { piece = { x: fx, y: 0, w: 1, h: 1 }; drop(); } }   // test helper: fill the current outline
   var need = -1; for (var nx = 0; nx < COLS && need < 0; nx++) if (target[nx] !== 255 && height(nx) < target[nx]) need = nx;
-  return { level: level, state: state, full: isFull(), need: need, how: document.body.classList.contains('how'), intro: intro, mode: mode, choice: choice, x: piece ? piece.x : null, phones: phones, code: tv && tv.code, on: on, paused: paused, pixels: grid.reduce(function (a, v) { return a + (v ? 1 : 0); }, 0) }; };
+  return { level: level, state: state, full: isFull(), need: need, done: doneOpen(), addp: document.body.classList.contains('addp'), sound: !fireSound.paused, how: document.body.classList.contains('how'), intro: intro, mode: mode, choice: choice, x: piece ? piece.x : null, phones: phones, code: tv && tv.code, on: on, paused: paused, pixels: grid.reduce(function (a, v) { return a + (v ? 1 : 0); }, 0) }; };
 function pause() { if (!on && state !== 'fail') setPause(true); }
 playBtn.addEventListener('click', function () { play(); playBtn.blur(); });
 pauseBtn.addEventListener('click', function () { pause(); pauseBtn.blur(); });
 powerBtn.addEventListener('click', function () { turnOn(); powerBtn.blur(); });
 addEventListener('keydown', function (e) {
+  if (document.body.classList.contains('addp')) { if (e.key === 'Escape' || e.key === 'Enter') closeAsk(); e.preventDefault(); return; }
+  if (doneOpen()) {
+    if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { doneSel = (doneSel + 2) % 3; doneMark(); } else if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { doneSel = (doneSel + 1) % 3; doneMark(); }
+    else if (e.key === 'Enter' || e.key === ' ') doneChoose(doneSel, true); else if (e.key === 'Escape') closeDone(); else return;
+    e.preventDefault(); return;
+  }
   if (document.body.classList.contains('how')) {
     if (e.key === 'Escape') closeHow(); else if (e.key === 'ArrowRight' || e.key === 'Enter') howEl.next.click(); else if (e.key === 'ArrowLeft') howEl.back.click();
     e.preventDefault(); return;
@@ -611,6 +648,7 @@ addEventListener('resize', fit);
 function setFull(v, pressed) {                     // pressed = this came from a press on this screen, so the browser will allow real full screen
   if (v && intro) return;
   document.body.classList.toggle('full', v); fit();
+  if (!v) setTimeout(openDone, 250);
   if (!pressed) return;
   try {
     var el = document.documentElement;
@@ -657,29 +695,33 @@ if (location.hash === '#menu') intro = 'menu';
 
 // ---------- how to play: a window over the game, with real clips of it being played. Opens after PLAY, every time ----------
 var HOW = [
-  { t: 'Two ways to play', img: 'tutorial/modes.png',
-    c: 'Build a fire has no rules: stack embers any way you like. Play the game gives you 8 fires to build, each one harder than the last.' },
-  { t: 'Build a fire', vid: 'tutorial/build.mp4',
-    c: 'Embers and blocks fall from the top. Move them with the left and right arrow keys and drop them with space. On a touch screen, tap where you want one to land.' },
-  { t: 'Turn it on', vid: 'tutorial/on.mp4',
-    c: 'Press Turn on and the stack you built becomes the fire. Pause holds a falling ember in the air, and Play carries on.' },
-  { t: 'Full screen', vid: 'tutorial/full.mp4',
+  { k: 'There are two modes', t: 'Pick how you want to play', img: 'tutorial/modes.png',
+    c: 'Mode 1 is Build a fire: no rules and no losing. Stack embers any way you like, then light them. Mode 2 is Play the game: fill the outline of a flame to light it. There are 8 fires, each one bigger and faster.' },
+  { k: 'Mode 1 of 2 · Build a fire', t: 'Stack embers on the log', vid: 'tutorial/build.mp4',
+    c: 'Embers and blocks fall from the top, one after another. Move each one left or right, then drop it. Keep going until you like the shape. Nothing can go wrong in this mode. Keyboard: arrow keys and space. Touch: tap where it should land.' },
+  { k: 'Mode 1 of 2 · Build a fire', t: 'Turn it on', vid: 'tutorial/on.mp4',
+    c: 'Press Turn on and the stack you built becomes your fire, with sound. Press Play to go back and keep building. Pause holds a falling ember. Clear wipes the log.' },
+  { k: 'Mode 1 of 2 · Build a fire', t: 'Go full screen', vid: 'tutorial/full.mp4',
     c: 'Full screen hides everything but the fire. Leave it on and enjoy it with your family. A tap, or the Escape key, brings the buttons back.' },
-  { t: 'Use your phone as the controller', link: true,
-    c: 'Open this site on your TV and press Play there. A code like this one appears in the corner. Point your phone camera at it and tap the link that pops up.' },
-  { t: 'Hold the phone sideways', phone: 'tutorial/pad.png',
-    c: 'Your left thumb steers with Left and Right. Your right thumb drops. Play, Pause, Turn on and Full screen sit in the middle.' },
-  { t: 'Play the game', vid: 'tutorial/fill.mp4',
-    c: 'Fill the red outline with embers, one at a time. Every ember has to land inside it.' },
-  { t: 'On to the next fire', vid: 'tutorial/next.mp4',
-    c: 'Fill the whole outline and the fire lights. Press Next fire for a bigger outline and faster embers. There are 8 fires to build.' },
-  { t: 'Stay inside the outline', vid: 'tutorial/ash.mp4',
-    c: 'One ember outside the outline and the whole fire turns to ash. You go back to fire 1.' }
+  { k: 'Mode 2 of 2 · Play the game', t: 'Fill the red outline', vid: 'tutorial/fill.mp4',
+    c: 'A red outline of a flame sits on the log. Drop embers inside it, one at a time, until it is full. That is the whole goal.' },
+  { k: 'Mode 2 of 2 · Play the game', t: 'Light it, then choose', vid: 'tutorial/next.mp4',
+    c: 'When the outline is full, the fire lights. A window asks what you want: go to the next fire, watch this one burn, or switch to freeform play. Each new fire is bigger and its embers fall faster.' },
+  { k: 'Mode 2 of 2 · Play the game', t: 'How you lose', vid: 'tutorial/ash.mp4',
+    c: 'One ember outside the outline and the whole fire turns to ash. You start again from fire 1.' },
+  { k: 'Playing on a TV', t: 'Add your phone as the controller', link: true,
+    c: 'Open yule.tut.house on the TV and press Play there. When you start a mode, a code like this one comes up. Point your phone camera at it and tap the link.' },
+  { k: 'Playing on a TV', t: 'Hold the phone sideways', phone: 'tutorial/pad.png',
+    c: 'Your left thumb steers with Left and Right. Your right thumb drops. Play, Pause, Turn on and Full screen sit in the middle.' }
 ];
-var howAt = 0, howEl = { title: document.getElementById('hwt'), media: document.getElementById('hwm'), cap: document.getElementById('hwc'), step: document.getElementById('hws'), next: document.getElementById('hwnext'), back: document.getElementById('hwback') };
+var howAt = 0, howTimer = null, howEl = { kicker: document.getElementById('hwk'), bar: document.getElementById('hwp'), title: document.getElementById('hwt'), media: document.getElementById('hwm'), cap: document.getElementById('hwc'), step: document.getElementById('hws'), next: document.getElementById('hwnext'), back: document.getElementById('hwback') };
 function howShow(i) {
   howAt = i; var h = HOW[i], m = howEl.media;
-  howEl.title.textContent = h.t; howEl.cap.textContent = h.c; howEl.step.textContent = (i + 1) + ' / ' + HOW.length;
+  howEl.kicker.textContent = h.k; howEl.title.textContent = h.t; howEl.cap.textContent = h.c;
+  // it runs by itself: long enough to read the words, then on to the next one (or closes after the last)
+  var secs = Math.max(7, 2.5 + h.c.split(' ').length * 0.33); clearTimeout(howTimer);
+  howEl.bar.style.transition = 'none'; howEl.bar.style.width = '0'; void howEl.bar.offsetWidth; howEl.bar.style.transition = 'width ' + secs + 's linear'; howEl.bar.style.width = '100%';
+  howTimer = setTimeout(function () { if (howAt < HOW.length - 1) howShow(howAt + 1); else closeHow(); }, secs * 1000); howEl.step.textContent = (i + 1) + ' / ' + HOW.length;
   howEl.next.textContent = i === HOW.length - 1 ? 'Start' : 'Next'; howEl.back.style.visibility = i ? 'visible' : 'hidden';
   m.textContent = ''; m.className = '';
   if (h.vid) {
@@ -703,8 +745,43 @@ function howShow(i) {
 }
 function phoneFrame(src) { var f = document.createElement('div'); f.className = 'phf'; var im = document.createElement('img'); im.src = src; im.alt = 'The controller on a phone'; f.appendChild(im); return f; }
 function openHow() { document.body.classList.add('how'); howShow(0); }
-function closeHow() { document.body.classList.remove('how'); howEl.media.textContent = ''; }
-function firstPlay() { toChoices(); openHow(); }   // the first press: on to the two choices, with the how-to-play window on top
+function closeHow() { clearTimeout(howTimer); document.body.classList.remove('how'); howEl.media.textContent = ''; }
+function firstPlay() { toChoices(); openHow(); }
+
+// ---------- a fire is finished: next fire, watch this one, or freeform ----------
+var doneSel = 0, doneBtns = [document.getElementById('dn0'), document.getElementById('dn1'), document.getElementById('dn2')];
+function doneMark() { doneBtns.forEach(function (b, i) { b.classList.toggle('act', i === doneSel); }); }
+function openDone() {
+  if (!on || !(pendingNext || state === 'won') || mode !== 'game' || isFull()) return;
+  var won = state === 'won';
+  document.getElementById('dnt').textContent = won ? 'You built all ' + LEVELS + ' fires' : 'Fire ' + level + ' is lit';
+  document.getElementById('dnp').textContent = won ? 'That is the biggest fire there is. What now?' : 'Nicely built. What now?';
+  doneBtns[0].textContent = won ? 'Play again from fire 1' : 'Next fire (' + (level + 1) + ' of ' + LEVELS + ')';
+  doneSel = 0; doneMark(); document.body.classList.add('done');
+}
+function closeDone() { document.body.classList.remove('done'); }
+function doneOpen() { return document.body.classList.contains('done'); }
+function doneChoose(i, pressed) {
+  closeDone();
+  if (i === 0) play();                                               // on to the next fire (or a fresh start after the last)
+  else if (i === 1) setFull(true, pressed);                          // just the fire; leaving full screen brings this window back
+  else {                                                             // freeform: keep this fire and carry on building it with no rules
+    var keep = grid.slice();
+    if (state === 'won') restart(); else if (pendingNext) { pendingNext = false; setLevel(level + 1); save(); }   // the game remembers you are on the next fire
+    on = false; document.body.classList.remove('on'); soundOff();
+    begin('free'); grid.set(keep); save(); spawn();
+  }
+}
+doneBtns.forEach(function (b, i) { b.addEventListener('click', function () { doneChoose(i, true); }); });
+
+// ---------- "add your phone": comes up when a mode starts on a big screen with no phone linked yet ----------
+var phoneAsked = false;
+function askPhone() {
+  if (phoneAsked || phones || !bigScreen() || location.protocol === 'file:') return;
+  phoneAsked = true; openRoom(); document.body.classList.remove('qr'); document.body.classList.add('addp'); setPause(true);
+}
+function closeAsk() { if (!document.body.classList.contains('addp')) return; document.body.classList.remove('addp'); if (!intro && !on) setPause(false); }
+document.getElementById('apskip').addEventListener('click', closeAsk);   // the first press: on to the two choices, with the how-to-play window on top
 document.getElementById('howbtn').addEventListener('click', openHow);
 howEl.next.addEventListener('click', function () { if (howAt < HOW.length - 1) howShow(howAt + 1); else closeHow(); });
 howEl.back.addEventListener('click', function () { if (howAt > 0) howShow(howAt - 1); });

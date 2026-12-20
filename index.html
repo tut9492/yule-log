@@ -52,7 +52,7 @@
   #hwm { background:#000; border:2px solid #3d3934; aspect-ratio:5 / 3; display:flex; align-items:center; justify-content:center; overflow:hidden; }
   #hwm > video, #hwm > img { width:100%; height:100%; object-fit:contain; display:block; }
   #hwm.duo { flex-direction:column; gap:5%; padding:3%; background:#1d1a18; }
-  #hwc { font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size:15px; line-height:1.5; text-transform:none; color:#e9e4d8; min-height:68px; }
+  #hwc { font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size:15px; line-height:1.5; text-transform:none; color:#e9e4d8; min-height:46px; }
   .panel .nav { display:flex; gap:10px; align-items:center; justify-content:center; flex-wrap:wrap; }
   #hws { font-size:8px; color:#6b635c; margin-right:6px; }
   .tvf { position:relative; width:60%; border:6px solid #0c0c0c; border-bottom-width:10px; border-radius:6px; background:#000; box-shadow:0 0 0 1px #3d3934; }
@@ -695,37 +695,38 @@ if (location.hash === '#menu') intro = 'menu';
 
 // ---------- how to play: a window over the game, with real clips of it being played. Opens after PLAY, every time ----------
 var HOW = [
-  { k: 'There are two modes', t: 'Pick how you want to play', img: 'tutorial/modes.png',
-    c: 'Mode 1 is Build a fire: no rules and no losing. Stack embers any way you like, then light them. Mode 2 is Play the game: fill the outline of a flame to light it. There are 8 fires, each one bigger and faster.' },
+  { k: 'Step 1 · Connect your phone', t: 'Scan the code on the big screen', link: true,
+    c: 'First, connect your phone. Point its camera at the code on the big screen and tap the link.' },
+  { k: 'Step 1 · Connect your phone', t: 'Your phone is now the controller', phone: 'tutorial/pad.png',
+    c: 'Hold it sideways. Left thumb steers, right thumb drops.' },
+  { k: 'Step 2 · Pick a mode', t: 'Pick how you want to play', img: 'tutorial/modes.png',
+    c: 'Build a fire: stack embers any way you like. Play the game: fill 8 flame outlines.' },
   { k: 'Mode 1 of 2 · Build a fire', t: 'Stack embers on the log', vid: 'tutorial/build.mp4',
-    c: 'Embers and blocks fall from the top, one after another. Move each one left or right, then drop it. Keep going until you like the shape. Nothing can go wrong in this mode. Keyboard: arrow keys and space. Touch: tap where it should land.' },
+    c: 'Embers fall from the top. Move them left or right, then drop them. Arrow keys and space, or tap.' },
   { k: 'Mode 1 of 2 · Build a fire', t: 'Turn it on', vid: 'tutorial/on.mp4',
-    c: 'Press Turn on and the stack you built becomes your fire, with sound. Press Play to go back and keep building. Pause holds a falling ember. Clear wipes the log.' },
+    c: 'Turn on lights the stack you built. Play takes you back to building.' },
   { k: 'Mode 1 of 2 · Build a fire', t: 'Go full screen', vid: 'tutorial/full.mp4',
-    c: 'Full screen hides everything but the fire. Leave it on and enjoy it with your family. A tap, or the Escape key, brings the buttons back.' },
+    c: 'Full screen shows only the fire. Tap or press Escape to leave.' },
   { k: 'Mode 2 of 2 · Play the game', t: 'Fill the red outline', vid: 'tutorial/fill.mp4',
-    c: 'A red outline of a flame sits on the log. Drop embers inside it, one at a time, until it is full. That is the whole goal.' },
+    c: 'Fill the red outline with embers. That is the whole goal.' },
   { k: 'Mode 2 of 2 · Play the game', t: 'Light it, then choose', vid: 'tutorial/next.mp4',
-    c: 'When the outline is full, the fire lights. A window asks what you want: go to the next fire, watch this one burn, or switch to freeform play. Each new fire is bigger and its embers fall faster.' },
+    c: 'A full outline lights the fire. Then pick: next fire, watch this one, or freeform.' },
   { k: 'Mode 2 of 2 · Play the game', t: 'How you lose', vid: 'tutorial/ash.mp4',
-    c: 'One ember outside the outline and the whole fire turns to ash. You start again from fire 1.' },
-  { k: 'Playing on a TV', t: 'Add your phone as the controller', link: true,
-    c: 'Open yule.tut.house on the TV and press Play there. When you start a mode, a code like this one comes up. Point your phone camera at it and tap the link.' },
-  { k: 'Playing on a TV', t: 'Hold the phone sideways', phone: 'tutorial/pad.png',
-    c: 'Your left thumb steers with Left and Right. Your right thumb drops. Play, Pause, Turn on and Full screen sit in the middle.' }
+    c: 'One ember outside the outline and it turns to ash. Back to fire 1.' }
 ];
 var howAt = 0, howTimer = null, howEl = { kicker: document.getElementById('hwk'), bar: document.getElementById('hwp'), title: document.getElementById('hwt'), media: document.getElementById('hwm'), cap: document.getElementById('hwc'), step: document.getElementById('hws'), next: document.getElementById('hwnext'), back: document.getElementById('hwback') };
 function howShow(i) {
   howAt = i; var h = HOW[i], m = howEl.media;
   howEl.kicker.textContent = h.k; howEl.title.textContent = h.t; howEl.cap.textContent = h.c;
   // it runs by itself: long enough to read the words, then on to the next one (or closes after the last)
-  var secs = Math.max(7, 2.5 + h.c.split(' ').length * 0.33); clearTimeout(howTimer);
+  var secs = Math.max(4, 1.5 + h.c.split(' ').length * 0.22); clearTimeout(howTimer);          // about 4 to 5 seconds a slide
   howEl.bar.style.transition = 'none'; howEl.bar.style.width = '0'; void howEl.bar.offsetWidth; howEl.bar.style.transition = 'width ' + secs + 's linear'; howEl.bar.style.width = '100%';
   howTimer = setTimeout(function () { if (howAt < HOW.length - 1) howShow(howAt + 1); else closeHow(); }, secs * 1000); howEl.step.textContent = (i + 1) + ' / ' + HOW.length;
   howEl.next.textContent = i === HOW.length - 1 ? 'Start' : 'Next'; howEl.back.style.visibility = i ? 'visible' : 'hidden';
   m.textContent = ''; m.className = '';
   if (h.vid) {
     var v = document.createElement('video'); v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
+    v.addEventListener('loadedmetadata', function () { if (v.duration > secs) v.playbackRate = Math.min(2.5, v.duration / secs); });   // speed a longer clip up so the whole thing fits the slide
     v.src = h.vid; m.appendChild(v); var pr = v.play(); if (pr && pr.catch) pr.catch(function () {});
   } else if (h.img) { var im = document.createElement('img'); im.src = h.img; im.alt = h.t; m.appendChild(im); }
   else if (h.phone) { m.className = 'duo'; m.appendChild(phoneFrame(h.phone)); }
@@ -745,7 +746,10 @@ function howShow(i) {
 }
 function phoneFrame(src) { var f = document.createElement('div'); f.className = 'phf'; var im = document.createElement('img'); im.src = src; im.alt = 'The controller on a phone'; f.appendChild(im); return f; }
 function openHow() { document.body.classList.add('how'); howShow(0); }
-function closeHow() { clearTimeout(howTimer); document.body.classList.remove('how'); howEl.media.textContent = ''; }
+function closeHow() {
+  clearTimeout(howTimer); document.body.classList.remove('how'); howEl.media.textContent = '';
+  if (intro === 'menu') askPhone();                 // on a big screen the first real step is linking the phone, before a mode is picked
+}
 function firstPlay() { toChoices(); openHow(); }
 
 // ---------- a fire is finished: next fire, watch this one, or freeform ----------

@@ -7,6 +7,10 @@ A tiny pixel yule log you build yourself. The whole scene is a 64 by 32 pixel gr
 - Turn it on and the pixels you laid become the fire: same pixels, same colours, moving.
 - Turn it off and rebuild whenever you like.
 
+## How to play
+
+Press PLAY and a short animated tutorial walks through both modes. It plays every time and has a Skip button.
+
 ## Controls
 
 | Action | Keyboard | Mouse or touch |

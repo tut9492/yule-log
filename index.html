@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Yule Log</title>
+<meta name="description" content="A tiny pixel yule log. Stack ember pixels on the log, then turn it on and watch your fire burn.">
+<!-- Fire sound: "WWS Bonfireburning" by Work With Sounds / Werstas, CC BY 4.0, via Wikimedia Commons. -->
+<style>
+  html, body { height:100%; margin:0; overflow:hidden; background:#0b0b0b; }
+  body { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;
+    font-family:"Courier New", ui-monospace, Menlo, monospace; user-select:none; -webkit-user-select:none; }
+  canvas { image-rendering:pixelated; image-rendering:crisp-edges; display:block; touch-action:none; }
+  #bar { display:flex; gap:22px; align-items:center; height:28px; }
+  button { font:inherit; font-size:13px; font-weight:700; letter-spacing:3px; text-transform:uppercase; color:#9a9488;
+    background:none; border:0; padding:6px 4px; cursor:pointer; }
+  button:hover { color:#e9e4d8; }
+  #power { color:#ffa51e; }
+  #hint { font-size:11px; letter-spacing:1px; color:#55504a; }
+  #pips { display:flex; gap:4px; }
+  #pips i { width:7px; height:7px; background:#2a2622; display:block; }
+  #pips i.lit { background:#ffa51e; }
+  #pips.won i { background:#bfe9ff; }
+  #credit { position:fixed; bottom:8px; right:10px; font-size:10px; letter-spacing:1px; color:#3d3934; text-decoration:none; }
+  #credit:hover { color:#9a9488; }
+  body.on #clear, body.on #pause, body.on #hint, body.on #pips { visibility:hidden; }
+</style>
+</head>
+<body>
+<canvas id="c" width="64" height="32"></canvas>
+<div id="bar">
+  <button id="power">Turn on</button>
+  <button id="pause">Pause</button>
+  <button id="clear">Clear</button>
+  <span id="pips"></span>
+  <span id="hint">arrows move, space drops, or click a column. P pauses</span>
+</div>
+<a id="credit" href="https://commons.wikimedia.org/wiki/File:WWS_Bonfireburning.ogg" target="_blank" rel="noopener">fire sound: Work With Sounds / Werstas, CC BY 4.0 (edited)</a>
+<audio id="a1" src="fire.m4a" preload="auto"></audio>
+<audio id="a2" src="fire.m4a" preload="auto"></audio>
+<script>
+(function () {
+'use strict';
+var W = 64, H = 32, TOP = 21;                      // TOP = the pixel row just above the log
+var FX = 14, COLS = 36, ROWS = 22;                 // the play area sits on the log: 36 pixels wide, 22 high
+var FIRE = ['#7a0c08', '#c8200c', '#f05a14', '#ffa51e', '#ffe46a'];
+var RGB = FIRE.map(function (c) { var n = parseInt(c.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; });
+var RARE = 6, RARE_RGB = [[255, 255, 255], [191, 233, 255], [255, 255, 255], [120, 200, 255]], shimmer = 0;   // the rare ember: white-blue, twinkling
+function tone(v, x, y) { return v === RARE ? RARE_RGB[((shimmer >> 2) + x * 3 + y * 5) % 4] : RGB[v - 1]; }
+var cv = document.getElementById('c'), ctx = cv.getContext('2d');
+var powerBtn = document.getElementById('power');
+function hash(x, y) { var h = (x * 73856093) ^ (y * 19349663); h = (h ^ (h >>> 13)) * 1274126177; return (h ^ (h >>> 16)) >>> 0; }
+
+// ---------- the still scene ----------
+var bg = document.createElement('canvas'); bg.width = W; bg.height = H;
+var CRACKS = [[22, 26], [23, 26], [29, 27], [30, 26], [30, 27], [37, 26], [38, 27]];
+(function () {
+  var c = bg.getContext('2d'), x, y;
+  function px(x, y, col) { c.fillStyle = col; c.fillRect(x, y, 1, 1); }
+  for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+    var row = y >> 2, off = (row % 2) * 4, col = (x + off) >> 3, mortar = (y % 4 === 3) || ((x + off) % 8 === 7);
+    px(x, y, mortar ? '#b4ad9f' : ['#ebe6da', '#e2dccf', '#f3efe6', '#e7e1d4'][hash(col, row) % 4]);
+  }
+  for (y = 29; y < H; y++) for (x = 0; x < W; x++) px(x, y, y === 29 ? '#4a443f' : ((x % 16 === 15) ? '#221e1b' : '#332e2a'));
+  for (y = 22; y <= 28; y++) for (x = 12; x <= 51; x++) {
+    var ry = Math.abs(y - 25), inset = ry === 3 ? 2 : ry === 2 ? 1 : 0;
+    if (x < 12 + inset || x > 51 - inset) continue;
+    var f = hash(x >> 1, y) % 12;
+    var k = y === 22 ? (f < 5 ? '#6b635c' : '#3b3430') : f === 0 ? '#6b635c' : f < 3 ? '#4a433e' : f < 6 ? '#2a2421' : '#1a1513';
+    if (y === 28) k = '#120e0c';
+    px(x, y, k);
+  }
+  [8, 55].forEach(function (cx) {
+    var ball = ['.###.', '#####', '#####', '#####', '.###.'];
+    for (var r = 0; r < 5; r++) for (var q = 0; q < 5; q++) if (ball[r][q] === '#') px(cx - 2 + q, 11 + r, (r === 4 || q === 4) ? '#3a2c10' : '#7a5c18');
+    px(cx - 1, 12, '#f0d070'); px(cx, 12, '#c9a23c'); px(cx - 1, 13, '#c9a23c');
+    for (y = 16; y <= 27; y++) px(cx, y, (y === 19 || y === 23) ? '#c9a23c' : '#2a2016');
+    px(cx - 1, 19, '#7a5c18'); px(cx + 1, 19, '#7a5c18'); px(cx - 1, 23, '#7a5c18'); px(cx + 1, 23, '#7a5c18');
+    for (x = cx - 3; x <= cx + 3; x++) px(x, 28, '#2a2016');
+    px(cx - 3, 27, '#2a2016'); px(cx + 3, 27, '#2a2016');
+  });
+})();
+var VIG = new Float32Array(W * H);                 // soft dark corners
+(function () {
+  for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+    var dx = (x + 0.5 - W / 2) / (W / 2), dy = (y + 0.5 - H / 2) / (H / 2), d = Math.sqrt(dx * dx + dy * dy);
+    VIG[y * W + x] = 1 - Math.pow(Math.max(0, Math.min(1, (d - 0.4) / 0.8)), 1.25) * 0.6;
+  }
+})();
+
+// ---------- the stack: single pixels, dropped one at a time ----------
+var grid = new Uint8Array(COLS * ROWS);            // 0 empty, else fire colour + 1
+var piece = null, on = false, lastX = COLS >> 1, fallAt = 0, FALL = 70;
+function save() { try { localStorage.setItem('yule-log-pixels', Array.prototype.join.call(grid, '')); } catch (e) {} }
+function load() {
+  try { var s = localStorage.getItem('yule-log-pixels'); if (s && s.length === grid.length) for (var i = 0; i < s.length; i++) grid[i] = Math.min(6, +s[i] || 0); } catch (e) {}
+}
+function spawn() {
+  piece = null;
+  for (var d = 0; d < COLS; d++) {                 // start above the last column used, or the nearest one with room
+    var xs = [lastX - d, lastX + d];
+    for (var k = 0; k < 2; k++) if (xs[k] >= 0 && xs[k] < COLS && !grid[xs[k]]) {
+      piece = { x: xs[k], y: 0, col: nextRare ? RARE : 1 + (Math.random() * 5 | 0) }; nextRare = false; fallAt = performance.now() + FALL; return;
+    }
+  }
+}
+function moveTo(x) {                               // slide sideways one column at a time, stopping at anything in the way
+  if (!piece) return;
+  x = Math.max(0, Math.min(COLS - 1, x));
+  while (piece.x !== x) { var nx = piece.x + (x > piece.x ? 1 : -1); if (grid[piece.y * COLS + nx]) break; piece.x = nx; }
+}
+// ---------- the streak: land each pixel touching the last one and the notes climb; ten in a row earns a rare ember ----------
+var STREAK = 10, SCALE = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98, 1760];
+var streak = 0, lastLand = null, nextRare = false, flash = null, AC = null;
+function audio() {
+  try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) {}
+  return AC;
+}
+function note(freq, delay, dur, vol, type) {
+  var a = audio(); if (!a) return;
+  try {
+    var o = a.createOscillator(), g = a.createGain(), t = a.currentTime + delay;
+    o.type = type || 'triangle'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + 0.02);
+  } catch (e) {}
+}
+var pipsEl = document.getElementById('pips');
+(function () { for (var i = 0; i < STREAK; i++) pipsEl.appendChild(document.createElement('i')); })();
+function showStreak() {
+  for (var i = 0; i < STREAK; i++) pipsEl.children[i].className = i < streak ? 'lit' : '';
+  pipsEl.classList.toggle('won', nextRare);
+}
+function land() {
+  var x = piece.x, y = piece.y, rare = piece.col === RARE;
+  grid[y * COLS + x] = piece.col; lastX = x; save();
+  var touching = lastLand && Math.abs(lastLand.x - x) <= 1 && Math.abs(lastLand.y - y) <= 1;
+  lastLand = { x: x, y: y };
+  if (rare) {                                                     // the rare ember lands: a little shimmer of sound
+    note(2093, 0, 0.5, 0.10, 'sine'); note(2637, 0.07, 0.5, 0.09, 'sine'); note(3136, 0.14, 0.7, 0.08, 'sine');
+    flash = { x: x, y: y, until: performance.now() + 500 }; streak = 0;
+  } else {
+    streak = touching ? streak + 1 : 1;
+    note(SCALE[Math.min(streak, STREAK) - 1], 0, 0.22, 0.13);
+    if (streak >= STREAK) {                                       // doo-doo-doo: the next pixel is a rare ember
+      note(1046.5, 0.16, 0.16, 0.16, 'square'); note(1318.51, 0.30, 0.16, 0.16, 'square'); note(1567.98, 0.44, 0.45, 0.17, 'square');
+      nextRare = true; flash = { x: x, y: y, until: performance.now() + 300 };
+    }
+  }
+  showStreak(); if (streak >= STREAK) streak = 0;
+  spawn();
+}
+function step() { if (!piece) return; if (piece.y + 1 < ROWS && !grid[(piece.y + 1) * COLS + piece.x]) piece.y++; else land(); }
+function drop() { if (!piece) return; while (piece.y + 1 < ROWS && !grid[(piece.y + 1) * COLS + piece.x]) piece.y++; land(); }
+
+// ---------- the fire: the pixels exactly as laid are the template; the fire is that template, moving ----------
+var tmpl = new Uint8Array(COLS * ROWS), colH = new Uint8Array(COLS), sparks = [], rares = [], maxH = 1, ftick = 0;
+function lightUp() {
+  tmpl.set(grid); sparks.length = 0; rares.length = 0; maxH = 1;
+  for (var i = 0; i < grid.length; i++) if (grid[i] === RARE) rares.push([i % COLS, ROWS - 1 - ((i / COLS) | 0)]);   // [column, height above the log]
+  for (var x = 0; x < COLS; x++) { var h = 0; for (var y = 0; y < ROWS; y++) if (grid[y * COLS + x]) { h = ROWS - y; break; } colH[x] = h; if (h > maxH) maxH = h; }
+}
+function burn() {
+  ftick++;
+  if (Math.random() < 0.3 && sparks.length < 12) {            // a pixel breaks off the top of a column and drifts up
+    var x = Math.random() * COLS | 0, h = colH[x];
+    if (h) sparks.push({ x: FX + x, y: TOP - h, col: tmpl[(ROWS - h) * COLS + x], life: 5 + (Math.random() * 9 | 0) });
+  }
+  shimmer += 3;
+  if (sparks.length < 40) for (var r = 0; r < rares.length; r++) if (Math.random() < 0.3)            // rare embers keep throwing sparks
+    sparks.push({ x: FX + rares[r][0], y: TOP - rares[r][1] - 1, col: RARE, life: 6 + (Math.random() * 10 | 0) });
+  for (var i = sparks.length - 1; i >= 0; i--) {
+    var s = sparks[i]; s.y--; if (Math.random() < 0.35) s.x += Math.random() < 0.5 ? -1 : 1;
+    if (--s.life <= 0 || s.y < 0 || s.x < 0 || s.x >= W) sparks.splice(i, 1);
+  }
+}
+function flame(put) {
+  var wind = Math.sin(ftick * 0.13) * 1.1, span = Math.max(8, maxH);
+  for (var k = 0; k < ROWS; k++) {                             // k = height above the log
+    var lift = k / span, sway = Math.round((Math.sin(ftick * 0.33 + k * 0.4) * 1.5 + wind) * lift);
+    for (var x = 0; x < COLS; x++) {
+      var sx = x - sway; if (sx < 0 || sx >= COLS) continue;
+      var h = colH[sx]; if (!h) continue;
+      var grow = 1 + 0.17 * Math.sin(ftick * 0.5 + sx * 0.45) + 0.08 * Math.sin(ftick * 0.93 + sx * 1.9);   // each column swells and sinks
+      var sk = Math.floor(k / grow); if (sk >= h) continue;
+      if (sk === h - 1 && hash(sx + ftick * 7, k) % 4 === 0) continue;                                      // tips flicker
+      put(FX + x, TOP - k, tone(tmpl[(ROWS - 1 - sk) * COLS + sx], sx, sk));
+    }
+  }
+  sparks.forEach(function (s) { put(s.x, s.y, s.col === RARE ? RARE_RGB[s.life > 6 ? 0 : s.life > 3 ? 1 : 3] : RGB[Math.max(0, s.col - 1 - (s.life < 3 ? 2 : s.life < 6 ? 1 : 0))]); });
+}
+
+// ---------- drawing ----------
+function render() {
+  ctx.drawImage(bg, 0, 0);
+  var img = ctx.getImageData(0, 0, W, H), d = img.data, x, y, i, o;
+  function put(x, y, c) { if (x < 0 || x >= W || y < 0 || y >= H) return; var o = (y * W + x) * 4; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; }
+  if (on) {
+    flame(put);
+    CRACKS.forEach(function (p, k) { put(p[0], p[1], RGB[2 + ((ftick + k * 3) >> 2) % 3]); });
+  } else {
+    for (y = 0; y < ROWS; y++) for (x = 0; x < COLS; x++) if (grid[y * COLS + x]) put(FX + x, y, tone(grid[y * COLS + x], x, y));
+    if (piece) put(FX + piece.x, piece.y, tone(piece.col, piece.x, 0));
+    shimmer++;
+    if (flash) { if (performance.now() < flash.until) put(FX + flash.x, flash.y, [255, 255, 255]); else flash = null; }
+    CRACKS.forEach(function (p, k) { put(p[0], p[1], RGB[2 + (k % 2)]); });
+  }
+  var flick = on ? 1 + 0.035 * Math.sin(ftick * 1.3) + 0.02 * Math.sin(ftick * 0.37) : 1;
+  for (i = 0; i < W * H; i++) { var m = Math.min(1, VIG[i] * flick); o = i * 4; d[o] *= m; d[o + 1] *= m; d[o + 2] *= m; }
+  ctx.putImageData(img, 0, 0);
+}
+var burnAt = 0;
+function loop(t) {
+  if (on) { if (t >= burnAt) { burn(); burnAt = t + 95; } }          // about 10 frames a second, for the GIF feel
+  else if (piece && !paused && t >= fallAt) { step(); fallAt = t + FALL; }
+  render(); requestAnimationFrame(loop);
+}
+
+// ---------- sound: one real fire recording, two players handing over to each other so it never stops ----------
+var players = [document.getElementById('a1'), document.getElementById('a2')], cur = 0, soundTimer = null, master = 0;
+function soundOn() {
+  clearInterval(soundTimer); master = 0;
+  var a = players[cur]; a.volume = 0; a.currentTime = 0; var pr = a.play(); if (pr && pr.catch) pr.catch(function () {});
+  soundTimer = setInterval(function () {
+    master = Math.min(1, master + 0.06);
+    var a = players[cur], b = players[1 - cur], left = (a.duration || 51) - a.currentTime, X = 2.5;
+    if (left < X) {
+      if (b.paused) { b.currentTime = 0; b.volume = 0; var p = b.play(); if (p && p.catch) p.catch(function () {}); }
+      var k = Math.max(0, left / X); a.volume = master * k; b.volume = master * (1 - k);
+      if (left < 0.15 || a.ended) { a.pause(); cur = 1 - cur; }
+    } else a.volume = master;
+  }, 100);
+}
+function soundOff() {
+  clearInterval(soundTimer);
+  soundTimer = setInterval(function () {
+    master = Math.max(0, master - 0.12);
+    players.forEach(function (p) { p.volume = Math.min(p.volume, master); });
+    if (master <= 0) { clearInterval(soundTimer); players.forEach(function (p) { p.pause(); }); }
+  }, 60);
+}
+
+// ---------- controls ----------
+var paused = false, pauseBtn = document.getElementById('pause');
+function setPause(v) { paused = v; pauseBtn.textContent = paused ? 'Resume' : 'Pause'; fallAt = performance.now() + FALL; }
+pauseBtn.addEventListener('click', function () { setPause(!paused); pauseBtn.blur(); });
+function toggle() {
+  on = !on; document.body.classList.toggle('on', on); powerBtn.textContent = on ? 'Turn off' : 'Turn on';
+  if (on) { setPause(false); piece = null; lightUp(); soundOn(); } else { soundOff(); spawn(); }
+}
+powerBtn.addEventListener('click', function () { toggle(); powerBtn.blur(); });
+document.getElementById('clear').addEventListener('click', function (e) { grid.fill(0); save(); lastX = COLS >> 1; streak = 0; lastLand = null; nextRare = false; showStreak(); spawn(); e.currentTarget.blur(); });
+addEventListener('keydown', function (e) {
+  if (e.key === 'Enter') { toggle(); return; }
+  if (!on && (e.key === 'p' || e.key === 'P')) { setPause(!paused); return; }
+  if (on || paused || !piece) return;
+  if (e.key === 'ArrowLeft') moveTo(piece.x - 1); else if (e.key === 'ArrowRight') moveTo(piece.x + 1);
+  else if (e.key === ' ' || e.key === 'ArrowDown') drop(); else return;
+  e.preventDefault();
+});
+// mouse or finger: point at a column and let go, and the pixel drops there
+var held = false;
+function column(e) { var r = cv.getBoundingClientRect(); return Math.floor((e.clientX - r.left) / r.width * W) - FX; }
+cv.addEventListener('pointerdown', function (e) { if (on || paused) return; cv.setPointerCapture(e.pointerId); held = true; moveTo(column(e)); });
+cv.addEventListener('pointermove', function (e) { if (held && !on) moveTo(column(e)); });
+cv.addEventListener('pointerup', function (e) { if (held && !on) { moveTo(column(e)); drop(); } held = false; });
+cv.addEventListener('pointercancel', function () { held = false; });
+
+function fit() {
+  var k = Math.max(1, Math.floor(Math.min((innerWidth - 24) / W, (innerHeight - 90) / H)));
+  cv.style.width = (W * k) + 'px'; cv.style.height = (H * k) + 'px';
+}
+addEventListener('resize', fit);
+
+load(); spawn(); fit(); requestAnimationFrame(loop);
+
+// test hook, not used in play: log.html#demo fills a sample stack; #demo-on also lights it
+if (location.hash.indexOf('#demo') === 0) {
+  grid.fill(0);
+  for (var dx = 0; dx < COLS; dx++) { var dh = Math.round(4 + 7 * Math.pow(Math.sin(dx / COLS * Math.PI), 1.5) + (hash(dx, 3) % 5) + 4 * Math.sin(dx * 0.9)); for (var dk = 0; dk < dh && dk < ROWS; dk++) grid[(ROWS - 1 - dk) * COLS + dx] = 1 + Math.max(0, Math.min(4, 4 - Math.round(dk / dh * 4) + (hash(dx, dk) % 3) - 1)); }
+  [9, 24].forEach(function (rx) { for (var ry = 0; ry < ROWS; ry++) if (grid[ry * COLS + rx]) { grid[ry * COLS + rx] = RARE; break; } });
+  streak = 6; showStreak(); spawn();
+  if (location.hash.indexOf('#demo-on') === 0) { on = true; document.body.classList.add('on'); powerBtn.textContent = 'Turn off'; piece = null; lightUp(); ftick = +location.hash.split('=')[1] || 0; }
+}
+})();
+</script>
+</body>
+</html>

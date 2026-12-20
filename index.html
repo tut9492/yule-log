@@ -37,14 +37,21 @@
   #pre div { display:flex; gap:12px; flex-wrap:wrap; justify-content:center; }
   #pre p { margin:0; font-size:7px; line-height:1.9; color:#9a9488; text-transform:uppercase; text-align:center; }
   body.intro #pre { display:flex; }
-  body.tour #pre { display:none; }
-  #tourui { position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:flex-start; gap:10px; padding-top:6px; }
-  body.tour #tourui { display:flex; }
-  #tcap { margin:0; padding:0 12px; max-width:700px; min-height:60px; font-size:10px; line-height:2; color:#e9e4d8; text-transform:uppercase; text-align:center; }
-  #tourui div { display:flex; gap:12px; align-items:center; }
-  #tstep { font-size:8px; color:#6b635c; margin-right:6px; }
   .panel { position:fixed; inset:0; display:none; align-items:center; justify-content:center; padding:16px; background:rgba(0,0,0,0.82); z-index:9; }
   body.tvp #tvp, body.how #how { display:flex; }
+  .panel .box.wide { max-width:680px; width:100%; }
+  #hwm { background:#000; border:2px solid #3d3934; aspect-ratio:5 / 3; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+  #hwm > video, #hwm > img { width:100%; height:100%; object-fit:contain; display:block; }
+  #hwm.duo { flex-direction:column; gap:5%; padding:3%; background:#1d1a18; }
+  #hwc { font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size:15px; line-height:1.5; text-transform:none; color:#e9e4d8; min-height:68px; }
+  .panel .nav { display:flex; gap:10px; align-items:center; justify-content:center; flex-wrap:wrap; }
+  #hws { font-size:8px; color:#6b635c; margin-right:6px; }
+  .tvf { position:relative; width:60%; border:6px solid #0c0c0c; border-bottom-width:10px; border-radius:6px; background:#000; box-shadow:0 0 0 1px #3d3934; }
+  .tvf img { display:block; width:100%; height:auto; }
+  .tvq { position:absolute; top:4%; right:3%; width:30%; height:auto; image-rendering:pixelated; border:3px solid #fff; }
+  .phf { width:44%; border:7px solid #0c0c0c; border-radius:18px; background:#000; overflow:hidden; box-shadow:0 0 0 1px #3d3934; }
+  #hwm.duo > .phf:only-child { width:82%; }
+  .phf img { display:block; width:100%; height:auto; }
   .panel h2 { font-size:9px; font-weight:400; margin:6px 0 0; color:#ffe46a; }
   .panel p { margin:0; }
   .panel .close { align-self:center; }
@@ -96,7 +103,6 @@
 <body class="intro">
 <canvas id="c" width="64" height="32"></canvas>
 <div id="foot">
-<div id="tourui"><p id="tcap"></p><div><span id="tstep"></span><button id="tnext">Next</button><button id="tskip">Skip</button></div></div>
 <div id="pre"><div><button id="howbtn">How to play</button><button id="tvbtn">Put it on your TV</button></div><p>embers fall from the top &middot; stack them on the log<br>then turn it on and watch your fire burn</p></div>
 <div id="bar">
   <div id="lvl"></div>
@@ -111,6 +117,14 @@
   </div>
   <div id="hint"></div>
 </div>
+</div>
+<div id="how" class="panel">
+  <div class="box wide">
+    <h1 id="hwt"></h1>
+    <div id="hwm"></div>
+    <p id="hwc"></p>
+    <div class="nav"><span id="hws"></span><button id="hwback">Back</button><button id="hwnext">Next</button><button id="hwskip">Skip</button></div>
+  </div>
 </div>
 <div id="tvp" class="panel">
   <div class="box">
@@ -394,132 +408,14 @@ function drawIntro(d) {
   else { pxButton(put, CHOICES[0], 3, choice === 0); pxButton(put, CHOICES[1], 17, choice === 1); }
 }
 
-// ---------- the tutorial: a short animated walk through both modes. It plays after PLAY, every time, and can be skipped ----------
-var tour = null, tash = false, tbad = null;        // tour = { i: step, t: ticks into the step }
-var ghost = { q: [], e: null, speed: 1, lab: '', labT: 0 };   // a pretend player who steers and drops embers
-function ghostPlay(queue, speed) { ghost.q = queue.slice(); ghost.e = null; ghost.speed = speed || 1; ghost.labT = 0; }
-function ghostTick(full) {                          // full(x) = the height used to colour column x
-  if (ghost.labT > 0) ghost.labT--;
-  for (var n = 0; n < ghost.speed; n++) {
-    var e = ghost.e;
-    if (!e) { if (!ghost.q.length) return; var it = ghost.q.shift(); ghost.e = { x: (COLS >> 1) - (it[1] >> 1), y: 0, w: it[1], h: it[2], tx: it[0], wait: 2 }; continue; }
-    if (e.wait > 0) { e.wait--; continue; }
-    if (e.x !== e.tx) { ghost.lab = e.tx < e.x ? 'LEFT' : 'RIGHT'; ghost.labT = 4; e.x += e.tx < e.x ? -1 : 1; if (e.y < 3) e.y++; continue; }
-    var top = 0, a, b; for (a = 0; a < e.w; a++) top = Math.max(top, height(e.x + a));
-    var rest = ROWS - top - e.h;                    // the row where the block comes to rest
-    ghost.lab = 'DROP'; ghost.labT = 4;
-    if (e.y + 3 < rest) { e.y += 3; continue; }
-    for (a = 0; a < e.w; a++) {
-      var cx = e.x + a, base = height(cx);
-      if (target[cx] !== 255 && base >= target[cx]) { tash = true; tbad = { x: cx, y: ROWS - 1 - base }; }      // landed outside the outline
-      for (b = 0; b < e.h; b++) grid[(ROWS - 1 - base - b) * COLS + cx] = colour(cx, base + b, full(cx));
-    }
-    ghost.e = null;
-  }
-}
-function fillOutline(L) { var o = outline(L); grid.fill(0); for (var x = 0; x < COLS; x++) for (var k = 0; k < o[x]; k++) grid[(ROWS - 1 - k) * COLS + x] = colour(x, k, FINAL[x]); }
-function outlineQueue(L, from) {                    // the embers still needed to fill fire L, bottom row first
-  var o = outline(L), q = [], k, x;
-  for (k = 0; k < ROWS; k++) for (x = 0; x < COLS; x++) { var xx = k % 2 ? COLS - 1 - x : x; if (o[xx] > k && (!from || from[xx] <= k)) q.push([xx, 1, 1]); }
-  return q;
-}
-function free15() { return 15; }
-function finalH(x) { return FINAL[x]; }
-var TOUR = [
-  { cap: 'There are two ways to play. First: Build a fire. No rules and no losing.', len: 26, title: 'BUILD A FIRE',
-    start: function () { grid.fill(0); target.fill(255); tash = false; tbad = null; on = false; } },
-  { cap: 'Embers and blocks fall from the top. Move them left and right, then drop them on the log.', len: 62, view: 'build',
-    start: function () { ghostPlay([[12, 2, 2], [20, 3, 2], [16, 1, 1], [9, 2, 2], [24, 2, 2], [17, 3, 2]], 1); }, tick: function () { ghostTick(free15); } },
-  { cap: 'Stack any shape you like. There is no wrong fire.', len: 48, view: 'build',
-    start: function () { ghostPlay([[15, 3, 2], [18, 3, 2], [13, 2, 2], [21, 2, 2], [16, 2, 2], [18, 2, 2], [14, 1, 1], [15, 2, 2], [19, 2, 2], [17, 2, 2], [16, 1, 1], [20, 1, 1], [17, 3, 2], [18, 1, 1], [17, 1, 1]], 5); }, tick: function () { ghostTick(free15); } },
-  { cap: 'On a TV? Press Play on the TV and a code appears. Scan it with your phone and the phone becomes the controller.', len: 52, view: 'phone' },
-  { cap: 'Pause holds the ember in the air. Play carries on.', len: 30, view: 'build', label: 'PAUSE',
-    start: function () { ghostPlay([], 1); ghost.e = { x: 21, y: 6, w: 2, h: 2, tx: 21, wait: 999 }; } },
-  { cap: 'Press Turn on, and the stack you built becomes the fire.', len: 46, view: 'fire', label: 'TURN ON',
-    start: function () { ghost.e = null; lightUp(); } },
-  { cap: 'Full screen hides everything but the fire. Leave it on and enjoy it with your family.', len: 46, view: 'fire', label: 'FULL SCREEN' },
-  { cap: 'Second: Play the game. Build 8 fires. Each one is bigger and harder.', len: 26, title: 'PLAY THE GAME',
-    start: function () { grid.fill(0); sparks.length = 0; } },
-  { cap: 'Fill the red outline with embers, one at a time.', len: 72, view: 'build',
-    start: function () { grid.fill(0); target = outline(2); ghostPlay(outlineQueue(2), 3); }, tick: function () { ghostTick(finalH); } },
-  { cap: 'Fill it all and the fire lights. Press Play for the next fire. It is bigger, and the embers fall faster.', len: 50, view: 'fire', banner: 'NEXT FIRE: PLAY',
-    start: function () { ghost.e = null; fillOutline(2); lightUp(); } },
-  { cap: 'Careful. One ember outside the outline and it all turns to ash. You go back to fire 1.', len: 56, view: 'build',
-    start: function () { fillOutline(2); var had = outline(2); target = outline(3); tash = false; tbad = null; ghostPlay(outlineQueue(3, had).slice(0, 2).concat([[COLS - 8, 1, 1]]), 2); },
-    tick: function () { if (!tash) ghostTick(finalH); } },
-  { cap: 'On a TV, link your phone the same way: Play on the TV, scan the code, and steer from the couch.', len: 44, view: 'phone' },
-  { cap: 'That is everything. Pick a mode and build your fire.', len: 24, title: 'YOUR TURN',
-    start: function () { grid.fill(0); target.fill(255); tash = false; tbad = null; } }
-];
-var capEl = document.getElementById('tcap'), stepEl = document.getElementById('tstep');
-function tourGo(i) {
-  if (i >= TOUR.length) { endTour(); return; }
-  tour = { i: i, t: 0 }; var s = TOUR[i];
-  capEl.textContent = s.cap; stepEl.textContent = (i + 1) + ' / ' + TOUR.length;
-  if (s.start) s.start();
-}
-function startTour() { unlock(); intro = 'tour'; document.body.classList.add('tour'); tourGo(0); }
-function endTour() {                               // on to the two choices; the tutorial's scratch fire is thrown away
-  tour = null; document.body.classList.remove('tour'); grid.fill(0); target = outline(1); tash = false; tbad = null; ghost.e = null; sparks.length = 0;
-  toChoices();
-}
-function tourTick() {
-  var s = TOUR[tour.i]; tour.t++; ftick++;
-  if (s.view === 'fire') burn();
-  if (s.tick) s.tick();
-  if (tour.t >= s.len) tourGo(tour.i + 1);
-}
-function drawPhoneLink(t, put) {                   // a TV showing a code, and a phone that scans it and turns into the controller
-  var x, y, linked = t > 22, ink = [22, 18, 16];
-  for (y = 4; y <= 23; y++) for (x = 5; x <= 38; x++) put(x, y, (y === 4 || y === 23 || x === 5 || x === 38) ? ink : [58, 53, 49]);
-  for (x = 17; x <= 26; x++) { put(x, 24, ink); put(x, 25, ink); }
-  for (x = 10; x <= 24; x++) { put(x, 19, [26, 21, 19]); put(x, 20, [26, 21, 19]); }                    // the log on the TV
-  for (x = 13; x <= 21; x++) for (y = 15; y <= 18; y++) if (hash(x, y + (t >> 2)) % 3) put(x, y, RGB[1 + (hash(x, y) % 4)]);
-  for (y = 6; y <= 14; y++) for (x = 28; x <= 36; x++) put(x, y, (x === 28 || x === 36 || y === 6 || y === 14 || hash(x, y) % 2) ? ink : [233, 228, 218]);   // the code
-  for (y = 8; y <= 25; y++) for (x = 46; x <= 57; x++) put(x, y, (y === 8 || y === 25 || x === 46 || x === 57) ? ink : (linked ? [40, 36, 33] : [233, 228, 218]));  // the phone
-  if (!linked) {
-    for (x = 39; x <= 45; x++) if ((x + t) % 3 === 0) put(x, 10 + Math.round((x - 39) * 0.6), RGB[3]);  // the scan
-    for (y = 11; y <= 17; y++) for (x = 48; x <= 55; x++) if (x === 48 || x === 55 || y === 11 || y === 17) put(x, y, ink);
-    if ((t >> 2) % 2) words(put, 'SCAN', 44, 1, ink);
-  } else {
-    for (y = 11; y <= 22; y++) { for (x = 48; x <= 49; x++) put(x, y, [233, 228, 218]); for (x = 51; x <= 52; x++) put(x, y, [233, 228, 218]); }   // left, right
-    for (y = 11; y <= 22; y++) for (x = 54; x <= 55; x++) put(x, y, (t >> 2) % 2 ? RGB[3] : RGB[2]);                                               // drop
-    words(put, 'LINKED', 40, 1, ink);
-  }
-}
-function drawTour(d, put, tint) {
-  var s = TOUR[tour.i], t = tour.t, x, y, k, i, o;
-  if (s.title) {
-    for (i = 0; i < W * H; i++) { o = i * 4; d[o] *= 0.5; d[o + 1] *= 0.5; d[o + 2] *= 0.5; }
-    pxButton(put, s.title, 10, true); return;
-  }
-  if (s.view === 'phone') { drawPhoneLink(t, put); return; }
-  if (s.view === 'fire') {
-    flame(put);
-    CRACKS.forEach(function (p, n) { put(p[0], p[1], RGB[2 + ((ftick + n * 3) >> 2) % 3]); });
-    if (s.banner && t > 14 && ((t - 14) / 8 | 0) % 2 === 0) banner(put, s.banner);
-  } else {
-    for (x = 0; x < COLS; x++) if (target[x] !== 255) for (k = 0; k < target[x]; k++) {
-      var edge = k === target[x] - 1 || x === 0 || x === COLS - 1 || target[x - 1] <= k || target[x + 1] <= k || target[x - 1] === 255;
-      tint(FX + x, TOP - k, EDGE, edge ? 0.5 : 0.1);
-    }
-    for (y = 0; y < ROWS; y++) for (x = 0; x < COLS; x++) if (grid[y * COLS + x]) put(FX + x, y, tash ? ASH[hash(x, y) % 3] : RGB[grid[y * COLS + x] - 1]);
-    if (tbad) put(FX + tbad.x, tbad.y, [40, 36, 33]);
-    var e = ghost.e; if (e) for (var a = 0; a < e.w; a++) for (var b = 0; b < e.h; b++) put(FX + e.x + a, e.y + b, RGB[1]);
-    CRACKS.forEach(function (p, n) { put(p[0], p[1], RGB[2 + (n % 2)]); });
-    if (ghost.labT > 0 && !s.label) words(put, ghost.lab, 2, 2, [22, 18, 16]);
-  }
-  if (s.label && (t < 16 || (t >> 2) % 2)) words(put, s.label, 2, 2, [22, 18, 16]);
-}
 var EDGE = [150, 30, 14], ASH = [[120, 114, 108], [92, 87, 82], [140, 134, 128]];
 function render() {
   ctx.drawImage(bg, 0, 0);
   var img = ctx.getImageData(0, 0, W, H), d = img.data, x, y, k, i, o;
   function put(x, y, c) { if (x < 0 || x >= W || y < 0 || y >= H) return; var o = (y * W + x) * 4; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; }
   function tint(x, y, c, a) { var o = (y * W + x) * 4; d[o] += (c[0] - d[o]) * a; d[o + 1] += (c[1] - d[o + 1]) * a; d[o + 2] += (c[2] - d[o + 2]) * a; }
-  if (intro && intro !== 'tour') { drawIntro(d); ctx.putImageData(img, 0, 0); return; }
-  if (intro === 'tour') drawTour(d, put, tint);
-  else if (on) {
+  if (intro) { drawIntro(d); ctx.putImageData(img, 0, 0); return; }
+  if (on) {
     flame(put);
     CRACKS.forEach(function (p, k) { put(p[0], p[1], RGB[2 + ((ftick + k * 3) >> 2) % 3]); });
     if ((pendingNext || state === 'won') && !isFull() && ftick - litAt > 25 && ((ftick - litAt) / 8 | 0) % 2 === 0)       // after a moment to enjoy it, say what to do next
@@ -534,13 +430,13 @@ function render() {
     if (piece) for (var pa = 0; pa < piece.w; pa++) for (var pb = 0; pb < piece.h; pb++) put(FX + piece.x + pa, piece.y + pb, RGB[1]);
     CRACKS.forEach(function (p, k) { put(p[0], p[1], RGB[2 + (k % 2)]); });
   }
-  var flick = (on || (tour && TOUR[tour.i].view === 'fire')) ? 1 + 0.035 * Math.sin(ftick * 1.3) + 0.02 * Math.sin(ftick * 0.37) : 1;
+  var flick = on ? 1 + 0.035 * Math.sin(ftick * 1.3) + 0.02 * Math.sin(ftick * 0.37) : 1;
   for (i = 0; i < W * H; i++) { var m = Math.min(1, VIG[i] * flick); o = i * 4; d[o] *= m; d[o + 1] *= m; d[o + 2] *= m; }
   ctx.putImageData(img, 0, 0);
 }
 var burnAt = 0;
 function loop(t) {
-  if (intro) { if (intro === 'tour' && t >= burnAt) { burnAt = t + 95; tourTick(); } render(); requestAnimationFrame(loop); return; }
+  if (intro) { render(); requestAnimationFrame(loop); return; }
   if (on) {
     if (t >= burnAt) { burn(); burnAt = t + 95; }                  // about 10 frames a second, for the GIF feel
   } else if (state === 'fail') { if (t >= failUntil) restart(); }
@@ -657,8 +553,8 @@ function openRoom() {
 }
 function remote(m) {                               // one press from a phone
   var c = m && m.c; if (!c || state === 'fail') return;
+  if (document.body.classList.contains('how')) closeHow();          // a phone has joined and is pressing things: get the window out of the way
   if (intro === 'play') { toChoices(); return; }
-  if (intro === 'tour') { endTour(); return; }
   if (intro === 'menu') {
     if (c === 'left') choice = 0; else if (c === 'right') choice = 1; else if (c === 'drop' || c === 'play') begin(choice ? 'game' : 'free');
     return;
@@ -670,18 +566,22 @@ function remote(m) {                               // one press from a phone
 phoneBtn.addEventListener('click', function () { if (document.body.classList.contains('qr')) document.body.classList.remove('qr'); else openRoom(); phoneBtn.blur(); });
 window.__yule = function (cmd) {
   if (cmd === 'finish' && mode === 'game' && state === 'build' && !on) { for (var fx = 0; fx < COLS; fx++) while (state === 'build' && !on && height(fx) < target[fx]) { piece = { x: fx, y: 0, w: 1, h: 1 }; drop(); } }   // test helper: fill the current outline
-  return { level: level, state: state, full: isFull(), intro: intro, mode: mode, choice: choice, x: piece ? piece.x : null, phones: phones, code: tv && tv.code, on: on, paused: paused, pixels: grid.reduce(function (a, v) { return a + (v ? 1 : 0); }, 0) }; };
+  var need = -1; for (var nx = 0; nx < COLS && need < 0; nx++) if (target[nx] !== 255 && height(nx) < target[nx]) need = nx;
+  return { level: level, state: state, full: isFull(), need: need, how: document.body.classList.contains('how'), intro: intro, mode: mode, choice: choice, x: piece ? piece.x : null, phones: phones, code: tv && tv.code, on: on, paused: paused, pixels: grid.reduce(function (a, v) { return a + (v ? 1 : 0); }, 0) }; };
 function pause() { if (!on && state !== 'fail') setPause(true); }
 playBtn.addEventListener('click', function () { play(); playBtn.blur(); });
 pauseBtn.addEventListener('click', function () { pause(); pauseBtn.blur(); });
 powerBtn.addEventListener('click', function () { turnOn(); powerBtn.blur(); });
 addEventListener('keydown', function (e) {
-  if (document.body.classList.contains('tvp') || document.body.classList.contains('how')) { if (e.key === 'Escape') { document.body.classList.remove('tvp'); document.body.classList.remove('how'); } return; }
+  if (document.body.classList.contains('how')) {
+    if (e.key === 'Escape') closeHow(); else if (e.key === 'ArrowRight' || e.key === 'Enter') howEl.next.click(); else if (e.key === 'ArrowLeft') howEl.back.click();
+    e.preventDefault(); return;
+  }
+  if (document.body.classList.contains('tvp')) { if (e.key === 'Escape') document.body.classList.remove('tvp'); return; }
   if (e.key === 'Escape' && document.body.classList.contains('full')) { setFull(false, true); return; }
   if (intro) {
-    if (intro === 'tour') { if (e.key === 'Escape') endTour(); else if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') tourGo(tour.i + 1); else return; }
-    else if (intro === 'menu' && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) choice = 1 - choice;
-    else if (e.key === 'Enter' || e.key === ' ') { if (intro === 'play') startTour(); else begin(choice ? 'game' : 'free'); }
+    if (intro === 'menu' && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) choice = 1 - choice;
+    else if (e.key === 'Enter' || e.key === ' ') { if (intro === 'play') firstPlay(); else begin(choice ? 'game' : 'free'); }
     else return;
     e.preventDefault(); return;
   }
@@ -695,7 +595,7 @@ addEventListener('keydown', function (e) {
 // mouse or finger: point at a column and let go, and the pixel drops there
 var held = false;
 function column(e) { var r = cv.getBoundingClientRect(); return Math.floor((e.clientX - r.left) / r.width * W) - FX - (piece ? piece.w >> 1 : 0); }
-cv.addEventListener('pointerdown', function (e) { if (isFull()) { setFull(false, true); return; } if (intro) { if (intro === 'play') startTour(); else if (intro === 'tour') tourGo(tour.i + 1); else begin(pick(e) ? 'game' : 'free'); return; } if (on || paused || !piece) return; cv.setPointerCapture(e.pointerId); held = true; moveTo(column(e)); });
+cv.addEventListener('pointerdown', function (e) { if (isFull()) { setFull(false, true); return; } if (intro) { if (intro === 'play') firstPlay(); else begin(pick(e) ? 'game' : 'free'); return; } if (on || paused || !piece) return; cv.setPointerCapture(e.pointerId); held = true; moveTo(column(e)); });
 cv.addEventListener('pointermove', function (e) { if (intro === 'menu') choice = pick(e); else if (held && !on) moveTo(column(e)); });
 cv.addEventListener('pointerup', function (e) { if (held && !on && piece) { moveTo(column(e)); drop(); } held = false; });
 cv.addEventListener('pointercancel', function () { held = false; });
@@ -754,32 +654,62 @@ if (location.hash.indexOf('#fire=') === 0) {
   buttons();
 }
 if (location.hash === '#menu') intro = 'menu';
-document.getElementById('howbtn').addEventListener('click', startTour);
-document.getElementById('tnext').addEventListener('click', function (e) { if (tour) tourGo(tour.i + 1); e.currentTarget.blur(); });
-document.getElementById('tskip').addEventListener('click', function () { if (tour) endTour(); });
-if (location.hash.indexOf('#tour=') === 0) {         // test hook: #tour=5.20 jumps to step 5 and runs 20 ticks
-  var tv2 = location.hash.slice(6).split('.'); startTour();
-  for (var ts = 0; ts < +tv2[0]; ts++) { var tl = TOUR[tour.i].len; for (var tk = 0; tk < tl && tour && tour.i === ts; tk++) tourTick(); }
-  for (var tq = 0; tq < (+tv2[1] || 0) && tour; tq++) tourTick();
+
+// ---------- how to play: a window over the game, with real clips of it being played. Opens after PLAY, every time ----------
+var HOW = [
+  { t: 'Two ways to play', img: 'tutorial/modes.png',
+    c: 'Build a fire has no rules: stack embers any way you like. Play the game gives you 8 fires to build, each one harder than the last.' },
+  { t: 'Build a fire', vid: 'tutorial/build.mp4',
+    c: 'Embers and blocks fall from the top. Move them with the left and right arrow keys and drop them with space. On a touch screen, tap where you want one to land.' },
+  { t: 'Turn it on', vid: 'tutorial/on.mp4',
+    c: 'Press Turn on and the stack you built becomes the fire. Pause holds a falling ember in the air, and Play carries on.' },
+  { t: 'Full screen', vid: 'tutorial/full.mp4',
+    c: 'Full screen hides everything but the fire. Leave it on and enjoy it with your family. A tap, or the Escape key, brings the buttons back.' },
+  { t: 'Use your phone as the controller', link: true,
+    c: 'Open this site on your TV and press Play there. A code like this one appears in the corner. Point your phone camera at it and tap the link that pops up.' },
+  { t: 'Hold the phone sideways', phone: 'tutorial/pad.png',
+    c: 'Your left thumb steers with Left and Right. Your right thumb drops. Play, Pause, Turn on and Full screen sit in the middle.' },
+  { t: 'Play the game', vid: 'tutorial/fill.mp4',
+    c: 'Fill the red outline with embers, one at a time. Every ember has to land inside it.' },
+  { t: 'On to the next fire', vid: 'tutorial/next.mp4',
+    c: 'Fill the whole outline and the fire lights. Press Next fire for a bigger outline and faster embers. There are 8 fires to build.' },
+  { t: 'Stay inside the outline', vid: 'tutorial/ash.mp4',
+    c: 'One ember outside the outline and the whole fire turns to ash. You go back to fire 1.' }
+];
+var howAt = 0, howEl = { title: document.getElementById('hwt'), media: document.getElementById('hwm'), cap: document.getElementById('hwc'), step: document.getElementById('hws'), next: document.getElementById('hwnext'), back: document.getElementById('hwback') };
+function howShow(i) {
+  howAt = i; var h = HOW[i], m = howEl.media;
+  howEl.title.textContent = h.t; howEl.cap.textContent = h.c; howEl.step.textContent = (i + 1) + ' / ' + HOW.length;
+  howEl.next.textContent = i === HOW.length - 1 ? 'Start' : 'Next'; howEl.back.style.visibility = i ? 'visible' : 'hidden';
+  m.textContent = ''; m.className = '';
+  if (h.vid) {
+    var v = document.createElement('video'); v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
+    v.src = h.vid; m.appendChild(v); var pr = v.play(); if (pr && pr.catch) pr.catch(function () {});
+  } else if (h.img) { var im = document.createElement('img'); im.src = h.img; im.alt = h.t; m.appendChild(im); }
+  else if (h.phone) { m.className = 'duo'; m.appendChild(phoneFrame(h.phone)); }
+  else if (h.link) {                               // a TV with a real, working code on it, and the phone it turns into a controller
+    m.className = 'duo';
+    var tvBox = document.createElement('div'); tvBox.className = 'tvf';
+    var shot = document.createElement('img'); shot.src = 'tutorial/modes.png'; shot.alt = 'The game on a TV';
+    var code = document.createElement('canvas'); code.className = 'tvq'; tvBox.appendChild(shot); tvBox.appendChild(code);
+    m.appendChild(tvBox); m.appendChild(phoneFrame('tutorial/pad.png'));
+    loadScript('vendor/qrcode.js', function () {   // on a big screen that already has a room open, this is the live code for this very screen
+      var url = tv && tv.code ? location.origin + location.pathname + '?pad=' + tv.code : 'https://yule.tut.house/';
+      var q = qrcode(0, 'M'); q.addData(url); q.make(); var n = q.getModuleCount(), g = code.getContext('2d');
+      code.width = code.height = n + 4; g.fillStyle = '#ffffff'; g.fillRect(0, 0, n + 4, n + 4); g.fillStyle = '#000000';
+      for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) if (q.isDark(y, x)) g.fillRect(x + 2, y + 2, 1, 1);
+    });
+  }
 }
-if (location.hash === '#free') {                    // also drops a mix of blocks and reports whether the stack has any holes
-  try { localStorage.removeItem('yule-log-free'); } catch (e) {}
-  begin('free');
-  for (var fn = 0; fn < 60; fn++) { spawn(); moveTo(Math.random() * COLS | 0); drop(); }
-  var holes = 0, count = 0;
-  for (var fx = 0; fx < COLS; fx++) { var seen = false; for (var fy = 0; fy < ROWS; fy++) { if (grid[fy * COLS + fx]) { seen = true; count++; } else if (seen) holes++; } }
-  document.title = 'free: ' + count + ' pixels from 60 blocks, holes: ' + holes;
-}
-// self-check, not used in play: #selftest plays fire 1 correctly, then drops one outside, and reports in the page title
-if (location.hash === '#selftest') {
-  var log = []; intro = false; paused = false; restart();
-  for (var tx = 0; tx < COLS; tx++) for (var tk = 0; tk < target[tx]; tk++) { piece = { x: tx, y: 0, w: 1, h: 1 }; drop(); }
-  log.push('fire1 full -> lit:' + on + ' next queued:' + pendingNext);
-  play(); log.push('after fire -> level:' + level + ' falling:' + !!piece + ' kept:' + (height(COLS >> 1) > 0));
-  piece = { x: 0, y: 0, w: 1, h: 1 }; drop(); log.push('outside drop -> state:' + state);
-  failUntil = 0; loop(performance.now()); log.push('then -> level:' + level + ' state:' + state + ' empty:' + (height(COLS >> 1) === 0));
-  document.title = log.join(' | ');
-}
+function phoneFrame(src) { var f = document.createElement('div'); f.className = 'phf'; var im = document.createElement('img'); im.src = src; im.alt = 'The controller on a phone'; f.appendChild(im); return f; }
+function openHow() { document.body.classList.add('how'); howShow(0); }
+function closeHow() { document.body.classList.remove('how'); howEl.media.textContent = ''; }
+function firstPlay() { toChoices(); openHow(); }   // the first press: on to the two choices, with the how-to-play window on top
+document.getElementById('howbtn').addEventListener('click', openHow);
+howEl.next.addEventListener('click', function () { if (howAt < HOW.length - 1) howShow(howAt + 1); else closeHow(); });
+howEl.back.addEventListener('click', function () { if (howAt > 0) howShow(howAt - 1); });
+document.getElementById('hwskip').addEventListener('click', closeHow);
+if (location.hash.indexOf('#how=') === 0) { intro = 'menu'; openHow(); howShow(Math.min(HOW.length - 1, +location.hash.slice(5) || 0)); }   // test hook
 })();
 </script>
 </body>

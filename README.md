@@ -9,7 +9,7 @@ A tiny pixel yule log you build yourself. The whole scene is a 64 by 32 pixel gr
 
 ## How to play
 
-Press PLAY and a short animated tutorial walks through both modes. It plays every time and has a Skip button.
+Press PLAY and a how-to-play window opens over the game, with short clips of the real game being played. It opens every time and has a Skip button. The clips and images are in `tutorial/`.
 
 ## Controls
 

@@ -32,6 +32,20 @@
   #by img { height:22px; width:auto; display:block; }
   #by:hover { color:#e9e4d8; }
   body.intro #bar { visibility:hidden; }
+  #foot { position:relative; }
+  #pre { position:absolute; inset:0; display:none; align-items:flex-start; justify-content:center; padding-top:14px; }
+  body.intro #pre { display:flex; }
+  #tvp { position:fixed; inset:0; display:none; align-items:center; justify-content:center; padding:16px; background:rgba(0,0,0,0.82); z-index:9; }
+  body.tvp #tvp { display:flex; }
+  #tvp .box { max-width:460px; max-height:100%; overflow:auto; scrollbar-width:none; background:#161210; border:2px solid #ffa51e; box-shadow:5px 5px 0 #000;
+    padding:18px 16px; color:#e9e4d8; font-size:8px; line-height:2; text-transform:uppercase; display:flex; flex-direction:column; gap:14px; }
+  #tvp .box::-webkit-scrollbar { display:none; }
+  #tvp h1 { font-size:11px; font-weight:400; margin:0; color:#ffa51e; }
+  #tvp ol { margin:0; padding-left:22px; display:flex; flex-direction:column; gap:14px; }
+  #tvp b { display:block; font-weight:400; font-size:12px; color:#ffe46a; margin:6px 0 10px; word-break:break-all; text-transform:none; }
+  #tvp small { display:block; font-size:7px; color:#9a9488; margin-top:10px; }
+  #tvp .box > small { margin-top:0; }
+  #tvclose { align-self:center; }
   body:not(.free) .clear { display:none; }
   body.intro canvas { cursor:pointer; }
   #qr { position:fixed; top:14px; right:14px; display:none; flex-direction:column; align-items:center; gap:9px; padding:12px 12px 10px;
@@ -41,7 +55,7 @@
   #qrc { width:clamp(132px, 24vh, 260px); height:clamp(132px, 24vh, 260px); image-rendering:pixelated; image-rendering:crisp-edges; }
   #qrcode { font-size:12px; letter-spacing:4px; color:#ffa51e; }
   #pad { display:none; }
-  body.pad > canvas, body.pad #bar, body.pad #credit, body.pad #by, body.pad #qr { display:none; }
+  body.pad > canvas, body.pad #foot, body.pad #tvp, body.pad #credit, body.pad #by, body.pad #qr { display:none; }
   body.pad #pad { display:flex; flex-direction:column; gap:14px; width:100%; height:100%; padding:16px; box-sizing:border-box; }
   #pad .st { font-size:8px; line-height:1.9; color:#9a9488; text-align:center; text-transform:uppercase; }
   #pad .row { display:flex; gap:8px; }
@@ -54,6 +68,8 @@
 </head>
 <body class="intro">
 <canvas id="c" width="64" height="32"></canvas>
+<div id="foot">
+<div id="pre"><button id="tvbtn">Put it on your TV</button></div>
 <div id="bar">
   <div id="lvl"></div>
   <div id="btns">
@@ -65,6 +81,20 @@
     <div class="b"><button id="phone">Phone</button><small>use it as the controller</small></div>
   </div>
   <div id="hint"></div>
+</div>
+</div>
+<div id="tvp">
+  <div class="box">
+    <h1>Put it on your TV</h1>
+    <ol>
+      <li>Open the web browser on your TV.</li>
+      <li>Go to<b id="tvhost"></b><button id="tvcopy">Copy link</button>
+        <small>Tip: your TV's phone remote app (Samsung SmartThings, LG ThinQ, Google TV, Fire TV) lets you paste the link, so you don't type it with the remote.</small></li>
+      <li>Press PLAY on the TV, then scan the code on the TV with your phone. Your phone becomes the controller.</li>
+    </ol>
+    <small>No browser on your TV (Apple TV, Roku)? Open this page on your phone and mirror the phone to the TV.</small>
+    <button id="tvclose">Close</button>
+  </div>
 </div>
 <a id="by" href="https://x.com/Tuteth_" target="_blank" rel="noopener"><span>built by</span><img src="tut-logo.png" alt="Tut"></a>
 <a id="credit" href="https://pixabay.com/" target="_blank" rel="noopener">fire sound: SoundReality on Pixabay</a>
@@ -484,6 +514,7 @@ playBtn.addEventListener('click', function () { play(); playBtn.blur(); });
 pauseBtn.addEventListener('click', function () { pause(); pauseBtn.blur(); });
 powerBtn.addEventListener('click', function () { turnOn(); powerBtn.blur(); });
 addEventListener('keydown', function (e) {
+  if (document.body.classList.contains('tvp')) { if (e.key === 'Escape') document.body.classList.remove('tvp'); return; }
   if (intro) {
     if (intro === 'menu' && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) choice = 1 - choice;
     else if (e.key === 'Enter' || e.key === ' ') { if (intro === 'play') toChoices(); else begin(choice ? 'game' : 'free'); }
@@ -510,6 +541,19 @@ function fit() {
   cv.style.width = (W * k) + 'px'; cv.style.height = (H * k) + 'px';
 }
 addEventListener('resize', fit);
+
+// ---------- "put it on your TV": the steps, shown from the landing screen ----------
+(function () {
+  var host = location.protocol === 'file:' ? 'yule-log-nu.vercel.app' : location.host + (location.pathname === '/' ? '' : location.pathname);
+  var copyBtn = document.getElementById('tvcopy');
+  document.getElementById('tvhost').textContent = host;
+  document.getElementById('tvbtn').addEventListener('click', function () { document.body.classList.add('tvp'); });
+  document.getElementById('tvclose').addEventListener('click', function () { document.body.classList.remove('tvp'); });
+  copyBtn.addEventListener('click', function () {
+    var done = function () { copyBtn.textContent = 'Copied'; setTimeout(function () { copyBtn.textContent = 'Copy link'; }, 1500); };
+    try { navigator.clipboard.writeText('https://' + host).then(done, function () {}); } catch (e) {}
+  });
+})();
 
 setLevel(1); buttons(); fit(); requestAnimationFrame(loop);
 

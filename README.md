@@ -15,12 +15,13 @@ A tiny pixel yule log you build yourself. The whole scene is a 64 by 32 pixel gr
 | Drop | Space or down arrow | Let go |
 | Pause | P | Pause button |
 | Fire on or off | Enter | Turn on button |
+| Only the fire | Escape to leave | Full screen button |
 
 ## Play it on the TV from your phone
 
 1. Open the site on the big screen: the TV's own browser, or a laptop plugged into the TV.
 2. Press PLAY once on that screen (this also lets the browser play sound). A QR code appears.
-3. Scan the QR code with a phone. The phone becomes the controller: left, right, drop, play, pause, turn on.
+3. Scan the QR code with a phone. The phone becomes the controller: left, right, drop, play, pause, turn on, full screen. Hold the phone sideways like a game controller.
 
 More than one phone can join. The phone and the screen talk to each other directly (WebRTC, through the free public PeerJS broker), so there is no server to run. If the TV has no usable browser, open the site on the phone and mirror the phone to the TV.
 

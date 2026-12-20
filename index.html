@@ -33,21 +33,30 @@
   #by:hover { color:#e9e4d8; }
   body.intro #bar { visibility:hidden; }
   #foot { position:relative; }
-  #pre { position:absolute; inset:0; display:none; align-items:flex-start; justify-content:center; padding-top:14px; }
+  #pre { position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:flex-start; gap:12px; padding-top:10px; }
+  #pre div { display:flex; gap:12px; flex-wrap:wrap; justify-content:center; }
+  #pre p { margin:0; font-size:7px; line-height:1.9; color:#9a9488; text-transform:uppercase; text-align:center; }
   body.intro #pre { display:flex; }
-  #tvp { position:fixed; inset:0; display:none; align-items:center; justify-content:center; padding:16px; background:rgba(0,0,0,0.82); z-index:9; }
-  body.tvp #tvp { display:flex; }
-  #tvp .box { max-width:460px; max-height:100%; overflow:auto; scrollbar-width:none; background:#161210; border:2px solid #ffa51e; box-shadow:5px 5px 0 #000;
+  .panel { position:fixed; inset:0; display:none; align-items:center; justify-content:center; padding:16px; background:rgba(0,0,0,0.82); z-index:9; }
+  body.tvp #tvp, body.how #how { display:flex; }
+  .panel h2 { font-size:9px; font-weight:400; margin:6px 0 0; color:#ffe46a; }
+  .panel p { margin:0; }
+  .panel .close { align-self:center; }
+  .panel .box { max-width:460px; max-height:100%; overflow:auto; scrollbar-width:none; background:#161210; border:2px solid #ffa51e; box-shadow:5px 5px 0 #000;
     padding:18px 16px; color:#e9e4d8; font-size:8px; line-height:2; text-transform:uppercase; display:flex; flex-direction:column; gap:14px; }
-  #tvp .box::-webkit-scrollbar { display:none; }
-  #tvp h1 { font-size:11px; font-weight:400; margin:0; color:#ffa51e; }
-  #tvp ol { margin:0; padding-left:22px; display:flex; flex-direction:column; gap:14px; }
-  #tvp b { display:block; font-weight:400; font-size:12px; color:#ffe46a; margin:6px 0 10px; word-break:break-all; text-transform:none; }
-  #tvp small { display:block; font-size:7px; color:#9a9488; margin-top:10px; }
-  #tvp .box > small { margin-top:0; }
-  #tvclose { align-self:center; }
+  .panel .box::-webkit-scrollbar { display:none; }
+  .panel h1 { font-size:11px; font-weight:400; margin:0; color:#ffa51e; }
+  .panel ol { margin:0; padding-left:22px; display:flex; flex-direction:column; gap:14px; }
+  .panel b { display:block; font-weight:400; font-size:12px; color:#ffe46a; margin:6px 0 10px; word-break:break-all; text-transform:none; }
+  .panel small { display:block; font-size:7px; color:#9a9488; margin-top:10px; }
+  .panel .box > small { margin-top:0; }
   body:not(.free) .clear { display:none; }
   body.intro canvas { cursor:pointer; }
+  body.full #foot, body.full #credit, body.full #by, body.full #qr { display:none; }
+  body.full { gap:0; }
+  body.full canvas { cursor:none; }
+  button.cta { color:#161210; background:#ffa51e; border-color:#ffe46a; animation:cta 0.9s steps(2) infinite; }
+  @keyframes cta { 50% { background:#ffe46a; } }
   #qr { position:fixed; top:14px; right:14px; display:none; flex-direction:column; align-items:center; gap:9px; padding:12px 12px 10px;
     background:#161210; border:2px solid #ffa51e; box-shadow:4px 4px 0 #000; font-size:7px; line-height:1.7; color:#e9e4d8;
     text-transform:uppercase; text-align:center; z-index:5; }
@@ -55,7 +64,7 @@
   #qrc { width:clamp(132px, 24vh, 260px); height:clamp(132px, 24vh, 260px); image-rendering:pixelated; image-rendering:crisp-edges; }
   #qrcode { font-size:12px; letter-spacing:4px; color:#ffa51e; }
   #pad { display:none; }
-  body.pad > canvas, body.pad #foot, body.pad #tvp, body.pad #credit, body.pad #by, body.pad #qr { display:none; }
+  body.pad > canvas, body.pad #foot, body.pad .panel, body.pad #credit, body.pad #by, body.pad #qr { display:none; }
   body.pad #pad { display:flex; flex-direction:column; gap:14px; width:100%; height:100%; padding:16px; box-sizing:border-box; }
   #pad .st { font-size:8px; line-height:1.9; color:#9a9488; text-align:center; text-transform:uppercase; }
   #pad .row { display:flex; gap:8px; }
@@ -64,12 +73,24 @@
   #pad .drop { flex:1.1; font-size:22px; color:#ffa51e; border-color:#ffa51e; }
   #pad .big { flex:1; display:flex; gap:14px; min-height:0; }
   #pad .big button { flex:1; font-size:15px; color:#e9e4d8; }
+  #pad .row { flex-wrap:wrap; }
+  #pad .row button { flex:1 1 28%; }
+  @media (orientation: landscape) {              /* held sideways, like a game controller: left thumb steers, right thumb drops */
+    body.pad #pad { display:grid; grid-template-columns:1.3fr 1fr 1.3fr; grid-template-rows:auto 1fr auto; gap:10px; padding:10px 14px;
+      grid-template-areas:"big st drop" "big row drop" "big tip drop"; }
+    #pad .big { grid-area:big; gap:10px; }
+    #pad .drop { grid-area:drop; }
+    #pad #pst { grid-area:st; }
+    #pad .row { grid-area:row; align-content:center; }
+    #pad .row button { flex:1 1 40%; padding:11px 2px 10px; }
+    #pad .tip { grid-area:tip; font-size:6px; }
+  }
 </style>
 </head>
 <body class="intro">
 <canvas id="c" width="64" height="32"></canvas>
 <div id="foot">
-<div id="pre"><button id="tvbtn">Put it on your TV</button></div>
+<div id="pre"><div><button id="howbtn">How to play</button><button id="tvbtn">Put it on your TV</button></div><p>embers fall from the top &middot; stack them on the log<br>then turn it on and watch your fire burn</p></div>
 <div id="bar">
   <div id="lvl"></div>
   <div id="btns">
@@ -78,12 +99,28 @@
     <div class="b"><button id="power">Turn on</button><small>light your fire</small></div>
     <div class="b clear"><button id="clear">Clear</button><small>wipe the log</small></div>
     <div class="b"><button id="menu">Menu</button><small>change mode</small></div>
+    <div class="b"><button id="full">Full screen</button><small>only the fire</small></div>
     <div class="b"><button id="phone">Phone</button><small>use it as the controller</small></div>
   </div>
   <div id="hint"></div>
 </div>
 </div>
-<div id="tvp">
+<div id="how" class="panel">
+  <div class="box">
+    <h1>How to play</h1>
+    <p>Embers fall from the top, one at a time. Steer each one and drop it on the log.</p>
+    <h2>Build a fire</h2>
+    <p>No rules. Stack embers and bigger blocks any way you like. Press Turn on and your stack becomes the fire.</p>
+    <h2>Play the game</h2>
+    <p>Fill the red outline of the flame. Fill it all and the fire lights. Each fire is bigger and the embers fall faster. Land one ember outside the outline and you go back to fire 1.</p>
+    <h2>Controls</h2>
+    <p>Keyboard: left and right arrows move, space drops.<br>Touch or mouse: tap the column you want.<br>Phone with a TV: scan the code on the big screen, then use Left, Right and Drop.</p>
+    <h2>Buttons</h2>
+    <p>Play starts, carries on, or moves to the next fire. Pause holds the ember. Turn on lights what you have built. Full screen shows only the fire.</p>
+    <button class="close" id="howclose">Close</button>
+  </div>
+</div>
+<div id="tvp" class="panel">
   <div class="box">
     <h1>Put it on your TV</h1>
     <ol>
@@ -93,7 +130,7 @@
       <li>Press PLAY on the TV, then scan the code on the TV with your phone. Your phone becomes the controller.</li>
     </ol>
     <small>No browser on your TV (Apple TV, Roku)? Open this page on your phone and mirror the phone to the TV.</small>
-    <button id="tvclose">Close</button>
+    <button class="close" id="tvclose">Close</button>
   </div>
 </div>
 <a id="by" href="https://x.com/Tuteth_" target="_blank" rel="noopener"><span>built by</span><img src="tut-logo.png" alt="Tut"></a>
@@ -120,10 +157,10 @@ function hash(x, y) { var h = (x * 73856093) ^ (y * 19349663); h = (h ^ (h >>> 1
 function runPad(code) {
   var el = document.getElementById('pad'), peer = null, conn = null;
   el.innerHTML = '<div class="st" id="pst">finding the tv...</div>' +
-    '<div class="row"><button data-c="play">Play</button><button data-c="pause">Pause</button><button data-c="on">Turn on</button><button data-c="menu">Menu</button></div>' +
+    '<div class="row"><button data-c="play">Play</button><button data-c="pause">Pause</button><button data-c="on">Turn on</button><button data-c="full">Full screen</button><button data-c="menu">Menu</button></div>' +
     '<button class="drop" data-c="drop">Drop</button>' +
     '<div class="big"><button data-c="left">Left</button><button data-c="right">Right</button></div>' +
-    '<div class="st">on the menu: left and right choose, drop picks</div>';
+    '<div class="st tip">on the menu: left and right choose, drop picks<br>play also takes you to the next fire</div>';
   var st = document.getElementById('pst');
   function say(t) { st.textContent = t; }
   function send(c) { if (conn && conn.open) conn.send({ c: c }); try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) {} }
@@ -170,15 +207,6 @@ var CRACKS = [[22, 26], [23, 26], [29, 27], [30, 26], [30, 27], [37, 26], [38, 2
     if (y === 28) k = '#120e0c';
     px(x, y, k);
   }
-  [8, 55].forEach(function (cx) {
-    var ball = ['.###.', '#####', '#####', '#####', '.###.'];
-    for (var r = 0; r < 5; r++) for (var q = 0; q < 5; q++) if (ball[r][q] === '#') px(cx - 2 + q, 11 + r, (r === 4 || q === 4) ? '#3a2c10' : '#7a5c18');
-    px(cx - 1, 12, '#f0d070'); px(cx, 12, '#c9a23c'); px(cx - 1, 13, '#c9a23c');
-    for (y = 16; y <= 27; y++) px(cx, y, (y === 19 || y === 23) ? '#c9a23c' : '#2a2016');
-    px(cx - 1, 19, '#7a5c18'); px(cx + 1, 19, '#7a5c18'); px(cx - 1, 23, '#7a5c18'); px(cx + 1, 23, '#7a5c18');
-    for (x = cx - 3; x <= cx + 3; x++) px(x, 28, '#2a2016');
-    px(cx - 3, 27, '#2a2016'); px(cx + 3, 27, '#2a2016');
-  });
 })();
 var VIG = new Float32Array(W * H);                 // soft dark corners
 (function () {
@@ -295,14 +323,14 @@ function bells() {                                 // jingle jingle: a few shake
 }
 function levelDone() {                             // the outline is full: bells, and the fire lights and burns until you press Play
   piece = null; bells();
-  if (level >= LEVELS) { state = 'won'; turnOn(); lvlEl.textContent = 'ROARING'; return; }
-  pendingNext = true; turnOn();
+  if (level >= LEVELS) { state = 'won'; turnOn(); lvlEl.textContent = 'ROARING. YOU BUILT ALL ' + LEVELS; return; }
+  pendingNext = true; lvlEl.textContent = 'FIRE ' + level + ' DONE'; turnOn();
 }
 
 // ---------- the fire: the pixels exactly as laid are the template; the fire is that template, moving ----------
-var tmpl = new Uint8Array(COLS * ROWS), colH = new Uint8Array(COLS), sparks = [], maxH = 1, ftick = 0;
+var tmpl = new Uint8Array(COLS * ROWS), colH = new Uint8Array(COLS), sparks = [], maxH = 1, ftick = 0, litAt = 0;
 function lightUp() {
-  tmpl.set(grid); sparks.length = 0; maxH = 1;
+  tmpl.set(grid); sparks.length = 0; maxH = 1; litAt = ftick;
   for (var x = 0; x < COLS; x++) { colH[x] = height(x); if (colH[x] > maxH) maxH = colH[x]; }
 }
 function burn() {
@@ -342,8 +370,16 @@ var GLYPH = {
   E: ['111', '100', '110', '100', '111'], F: ['111', '100', '110', '100', '100'], G: ['011', '100', '101', '101', '011'],
   H: ['101', '101', '111', '101', '101'], I: ['111', '010', '010', '010', '111'], L: ['100', '100', '100', '100', '111'],
   M: ['101', '111', '111', '101', '101'], P: ['111', '101', '111', '100', '100'], R: ['110', '101', '110', '101', '101'],
+  N: ['110', '101', '101', '101', '101'], X: ['101', '101', '010', '101', '101'], ':': ['000', '010', '000', '010', '000'],
   T: ['111', '010', '010', '010', '010'], U: ['101', '101', '101', '101', '111'], Y: ['101', '101', '010', '010', '010']
 };
+function banner(put, str) {                        // a line of pixel text on a dark strip along the top of the picture
+  var tw = str.length * 4 - 1, x0 = Math.floor((W - tw) / 2), x, y;
+  for (y = 0; y <= 8; y++) for (x = 0; x < W; x++) put(x, y, [22, 18, 16]);
+  str.split('').forEach(function (ch, n) {
+    if (GLYPH[ch]) GLYPH[ch].forEach(function (row, r) { for (var c = 0; c < 3; c++) if (row[c] === '1') put(x0 + n * 4 + c, 2 + r, RGB[4]); });
+  });
+}
 function drawIntro(d) {
   var i, o, lit = (Date.now() / 450 | 0) % 2;
   function put(x, y, c) { if (x < 0 || x >= W || y < 0 || y >= H) return; var o = (y * W + x) * 4; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; }
@@ -370,6 +406,8 @@ function render() {
   if (on) {
     flame(put);
     CRACKS.forEach(function (p, k) { put(p[0], p[1], RGB[2 + ((ftick + k * 3) >> 2) % 3]); });
+    if ((pendingNext || state === 'won') && !isFull() && ftick - litAt > 25 && ((ftick - litAt) / 8 | 0) % 2 === 0)       // after a moment to enjoy it, say what to do next
+      banner(put, state === 'won' ? 'PLAY AGAIN' : 'NEXT FIRE: PLAY');
   } else {
     if (state === 'build') for (x = 0; x < COLS; x++) for (k = 0; k < target[x]; k++) {       // the outline still to fill
       var edge = k === target[x] - 1 || x === 0 || x === COLS - 1 || target[x - 1] <= k || target[x + 1] <= k;
@@ -422,6 +460,10 @@ function soundOff() {
 var playBtn = document.getElementById('play'), pauseBtn = document.getElementById('pause');
 function buttons() {
   playBtn.classList.toggle('act', !on && !paused); pauseBtn.classList.toggle('act', !on && paused); powerBtn.classList.toggle('act', on);
+  var next = on && (pendingNext || state === 'won');                           // a fire was just finished: Play becomes the way forward
+  playBtn.classList.toggle('cta', next);
+  playBtn.textContent = !next ? 'Play' : state === 'won' ? 'Play again' : 'Next fire';
+  playBtn.nextElementSibling.textContent = !next ? 'start or carry on' : state === 'won' ? 'start from fire 1' : 'go to fire ' + (level + 1);
 }
 function setPause(v) { paused = v; fallAt = performance.now() + Math.max(FALL, 450); buttons(); }
 function turnOn() { if (on || state === 'fail') return; on = true; document.body.classList.add('on'); piece = null; lightUp(); soundOn(); buttons(); }
@@ -452,7 +494,7 @@ function begin(m) {                                // leave the menu and start o
 function toMenu() {                                // back to the two choices; whatever you built is kept
   if (state === 'fail') return;
   if (on) { on = false; document.body.classList.remove('on'); soundOff(); if (pendingNext) { pendingNext = false; setLevel(level + 1); save(); } }
-  piece = null; intro = 'menu'; document.body.classList.add('intro'); buttons();
+  piece = null; intro = 'menu'; document.body.classList.add('intro'); document.body.classList.remove('full'); fit(); buttons();
   if (tv && !phones) document.body.classList.add('qr');
 }
 function pick(e) { var r = cv.getBoundingClientRect(); return (e.clientY - r.top) / r.height < 0.5 ? 0 : 1; }
@@ -504,17 +546,21 @@ function remote(m) {                               // one press from a phone
     if (c === 'left') choice = 0; else if (c === 'right') choice = 1; else if (c === 'drop' || c === 'play') begin(choice ? 'game' : 'free');
     return;
   }
+  if (c === 'full') { setFull(!isFull(), false); return; }
   if (c === 'play') play(); else if (c === 'pause') pause(); else if (c === 'on') turnOn(); else if (c === 'menu') toMenu(); else if (c === 'clear') clearFree();
   else if (!on && !paused && piece) { if (c === 'left') moveTo(piece.x - 1); else if (c === 'right') moveTo(piece.x + 1); else if (c === 'drop') drop(); }
 }
 phoneBtn.addEventListener('click', function () { if (document.body.classList.contains('qr')) document.body.classList.remove('qr'); else openRoom(); phoneBtn.blur(); });
-window.__yule = function () { return { intro: intro, mode: mode, choice: choice, x: piece ? piece.x : null, phones: phones, code: tv && tv.code, on: on, paused: paused, pixels: grid.reduce(function (a, v) { return a + (v ? 1 : 0); }, 0) }; };
+window.__yule = function (cmd) {
+  if (cmd === 'finish' && mode === 'game' && state === 'build' && !on) { for (var fx = 0; fx < COLS; fx++) while (state === 'build' && !on && height(fx) < target[fx]) { piece = { x: fx, y: 0, w: 1, h: 1 }; drop(); } }   // test helper: fill the current outline
+  return { level: level, state: state, full: isFull(), intro: intro, mode: mode, choice: choice, x: piece ? piece.x : null, phones: phones, code: tv && tv.code, on: on, paused: paused, pixels: grid.reduce(function (a, v) { return a + (v ? 1 : 0); }, 0) }; };
 function pause() { if (!on && state !== 'fail') setPause(true); }
 playBtn.addEventListener('click', function () { play(); playBtn.blur(); });
 pauseBtn.addEventListener('click', function () { pause(); pauseBtn.blur(); });
 powerBtn.addEventListener('click', function () { turnOn(); powerBtn.blur(); });
 addEventListener('keydown', function (e) {
-  if (document.body.classList.contains('tvp')) { if (e.key === 'Escape') document.body.classList.remove('tvp'); return; }
+  if (document.body.classList.contains('tvp') || document.body.classList.contains('how')) { if (e.key === 'Escape') { document.body.classList.remove('tvp'); document.body.classList.remove('how'); } return; }
+  if (e.key === 'Escape' && document.body.classList.contains('full')) { setFull(false, true); return; }
   if (intro) {
     if (intro === 'menu' && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) choice = 1 - choice;
     else if (e.key === 'Enter' || e.key === ' ') { if (intro === 'play') toChoices(); else begin(choice ? 'game' : 'free'); }
@@ -531,16 +577,34 @@ addEventListener('keydown', function (e) {
 // mouse or finger: point at a column and let go, and the pixel drops there
 var held = false;
 function column(e) { var r = cv.getBoundingClientRect(); return Math.floor((e.clientX - r.left) / r.width * W) - FX - (piece ? piece.w >> 1 : 0); }
-cv.addEventListener('pointerdown', function (e) { if (intro) { if (intro === 'play') toChoices(); else begin(pick(e) ? 'game' : 'free'); return; } if (on || paused || !piece) return; cv.setPointerCapture(e.pointerId); held = true; moveTo(column(e)); });
+cv.addEventListener('pointerdown', function (e) { if (isFull()) { setFull(false, true); return; } if (intro) { if (intro === 'play') toChoices(); else begin(pick(e) ? 'game' : 'free'); return; } if (on || paused || !piece) return; cv.setPointerCapture(e.pointerId); held = true; moveTo(column(e)); });
 cv.addEventListener('pointermove', function (e) { if (intro === 'menu') choice = pick(e); else if (held && !on) moveTo(column(e)); });
 cv.addEventListener('pointerup', function (e) { if (held && !on && piece) { moveTo(column(e)); drop(); } held = false; });
 cv.addEventListener('pointercancel', function () { held = false; });
 
 function fit() {
   var k = Math.max(1, Math.floor(Math.min((innerWidth - 24) / W, (innerHeight - 170) / H)));
+  if (document.body.classList.contains('full')) k = Math.min(innerWidth / W, innerHeight / H);       // only the fire, as big as the screen allows
   cv.style.width = (W * k) + 'px'; cv.style.height = (H * k) + 'px';
 }
 addEventListener('resize', fit);
+
+// ---------- full screen: hide everything but the fireplace ----------
+function setFull(v, pressed) {                     // pressed = this came from a press on this screen, so the browser will allow real full screen
+  if (v && intro) return;
+  document.body.classList.toggle('full', v); fit();
+  if (!pressed) return;
+  try {
+    var el = document.documentElement;
+    if (v) { var go = el.requestFullscreen || el.webkitRequestFullscreen; if (go) { var r = go.call(el); if (r && r.catch) r.catch(function () {}); } }
+    else if (document.fullscreenElement || document.webkitFullscreenElement) { var out = document.exitFullscreen || document.webkitExitFullscreen; if (out) out.call(document); }
+  } catch (e) {}
+}
+function isFull() { return document.body.classList.contains('full'); }
+document.getElementById('full').addEventListener('click', function (e) { setFull(true, true); e.currentTarget.blur(); });
+['fullscreenchange', 'webkitfullscreenchange'].forEach(function (n) {
+  document.addEventListener(n, function () { if (!(document.fullscreenElement || document.webkitFullscreenElement) && isFull()) setFull(false, false); });
+});
 
 // ---------- "put it on your TV": the steps, shown from the landing screen ----------
 (function () {
@@ -549,6 +613,8 @@ addEventListener('resize', fit);
   document.getElementById('tvhost').textContent = host;
   document.getElementById('tvbtn').addEventListener('click', function () { document.body.classList.add('tvp'); });
   document.getElementById('tvclose').addEventListener('click', function () { document.body.classList.remove('tvp'); });
+  document.getElementById('howbtn').addEventListener('click', function () { document.body.classList.add('how'); });
+  document.getElementById('howclose').addEventListener('click', function () { document.body.classList.remove('how'); });
   copyBtn.addEventListener('click', function () {
     var done = function () { copyBtn.textContent = 'Copied'; setTimeout(function () { copyBtn.textContent = 'Copy link'; }, 1500); };
     try { navigator.clipboard.writeText('https://' + host).then(done, function () {}); } catch (e) {}

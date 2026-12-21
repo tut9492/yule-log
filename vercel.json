@@ -2,15 +2,63 @@
   "redirects": [
     {
       "source": "/",
-      "has": [{ "type": "host", "value": "yule-log-nu.vercel.app" }],
+      "has": [
+        {
+          "type": "host",
+          "value": "yule-log-nu.vercel.app"
+        }
+      ],
       "destination": "https://yule.tut.house/",
       "permanent": false
     },
     {
       "source": "/:path*",
-      "has": [{ "type": "host", "value": "yule-log-nu.vercel.app" }],
+      "has": [
+        {
+          "type": "host",
+          "value": "yule-log-nu.vercel.app"
+        }
+      ],
       "destination": "https://yule.tut.house/:path*",
       "permanent": false
+    }
+  ],
+  "headers": [
+    {
+      "source": "/fire.m4a",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
+    },
+    {
+      "source": "/tutorial/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
+    },
+    {
+      "source": "/vendor/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
+    },
+    {
+      "source": "/(tut-logo|favicon|apple-touch-icon|og).png",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
     }
   ]
 }

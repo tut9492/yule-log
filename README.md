@@ -3,7 +3,7 @@
 A tiny pixel yule log you build yourself. The whole scene is a 64 by 32 pixel grid.
 
 - Ember pixels fall from the top. Stack them on the log.
-- Land each pixel touching the last one and the notes climb. Ten in a row earns a rare ember.
+- Two modes: Build a fire (no rules) and Play the game (fill 8 flame outlines, each bigger and faster).
 - Turn it on and the pixels you laid become the fire: same pixels, same colours, moving.
 - Turn it off and rebuild whenever you like.
 - Finish a fire in the game and a window offers three choices: next fire, watch this fire, or freeform play.
@@ -20,7 +20,9 @@ Press PLAY and a how-to-play window opens over the game, with short clips of the
 | Drop | Space or down arrow | Let go |
 | Pause | P | Pause button |
 | Fire on or off | Enter | Turn on button |
-| Only the fire | Escape to leave | Full screen button |
+| Only the fire | F, Escape to leave | Full screen button |
+| Menu | M | Menu button |
+| Clear (Build a fire) | C | Clear button |
 
 ## Play it on the TV from your phone
 
@@ -36,7 +38,7 @@ There is no build step. Open `index.html` in a browser, or serve the folder with
 
 ## Fork it
 
-The whole game is in one file, `index.html`. The fire colours, the grid size, the streak length and the notes are plain values near the top of each section.
+The whole game is in one file, `index.html`. The fire colours, the grid size, the level shapes and the fall speeds are plain values near the top of each section.
 
 ## Credits and licence
 

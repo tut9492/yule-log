@@ -8,7 +8,22 @@
 <!-- Fire sound: "Fire Crackling" by SoundReality, from Pixabay, used under the Pixabay Content License. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="canonical" href="https://yule.tut.house/">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#0b0b0b">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yule.tut.house/">
+<meta property="og:title" content="Yule Log">
+<meta property="og:description" content="A tiny pixel yule log. Stack embers on the log, turn it on, and watch your fire burn. Play it on the TV with your phone as the controller.">
+<meta property="og:image" content="https://yule.tut.house/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A pixel art fire burning on a log in a white brick fireplace">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://yule.tut.house/og.png">
+<meta name="twitter:creator" content="@Tuteth_">
 <style>
   html, body { height:100%; margin:0; overflow:hidden; background:#0b0b0b; }
   body { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px;
@@ -18,15 +33,17 @@
   #bar { display:flex; flex-direction:column; align-items:center; gap:10px; padding:0 12px; text-align:center; }
   #btns { display:flex; flex-wrap:wrap; gap:14px; justify-content:center; align-items:flex-start; }
   .b { display:flex; flex-direction:column; align-items:center; gap:7px; }
-  .b small { font-size:6px; letter-spacing:0; color:#6b635c; text-transform:uppercase; }
+  #foot, .panel .box, #credit, #by { zoom:var(--z, 1); }
+  body.small .b.phone, body.small #addbtn { display:none; }
+  .b small { font-size:7px; letter-spacing:0; color:#6b635c; text-transform:uppercase; }
   button { font:inherit; font-size:10px; letter-spacing:1px; text-transform:uppercase; color:#9a9488; cursor:pointer;
     background:#161210; border:2px solid #3d3934; border-radius:0; padding:9px 10px 8px; box-shadow:3px 3px 0 #000; }
   button:hover { color:#e9e4d8; border-color:#6b635c; }
   button:active { transform:translate(2px, 2px); box-shadow:1px 1px 0 #000; }
   button.act { color:#ffa51e; border-color:#ffa51e; }
   #lvl { font-size:10px; letter-spacing:1px; color:#e9e4d8; }
-  #hint { font-size:7px; line-height:1.9; color:#6b635c; text-transform:uppercase; }
-  #credit { position:fixed; bottom:10px; left:12px; font-size:6px; color:#3d3934; text-decoration:none; text-transform:uppercase; }
+  #hint { font-size:8px; line-height:15px; color:#6b635c; text-transform:uppercase; }
+  #credit { position:fixed; bottom:10px; left:12px; font-size:7px; color:#3d3934; text-decoration:none; text-transform:uppercase; }
   #credit:hover { color:#9a9488; }
   #by { position:fixed; bottom:10px; right:12px; display:flex; align-items:center; gap:8px; font-size:7px; color:#9a9488; text-decoration:none; text-transform:uppercase; }
   #by img { height:22px; width:auto; display:block; }
@@ -35,7 +52,7 @@
   #foot { position:relative; }
   #pre { position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:flex-start; gap:12px; padding-top:10px; }
   #pre div { display:flex; gap:12px; flex-wrap:wrap; justify-content:center; }
-  #pre p { margin:0; font-size:7px; line-height:1.9; color:#9a9488; text-transform:uppercase; text-align:center; }
+  #pre p { margin:0; max-width:min(90vw, 560px); font-size:8px; line-height:15px; color:#9a9488; text-transform:uppercase; text-align:center; }
   body.intro #pre { display:flex; }
   .panel { position:fixed; inset:0; display:none; align-items:center; justify-content:center; padding:16px; background:rgba(0,0,0,0.82); z-index:9; }
   body.tvp #tvp, body.how #how, body.done #done, body.addp #addp { display:flex; }
@@ -49,8 +66,8 @@
   #hwbar { height:4px; background:#3d3934; }
   #hwbar i { display:block; height:100%; width:0; background:#ffa51e; }
   .panel .box.wide { max-width:680px; width:100%; }
-  #hwm { background:#000; border:2px solid #3d3934; aspect-ratio:5 / 3; display:flex; align-items:center; justify-content:center; overflow:hidden; }
-  #hwm > video, #hwm > img { width:100%; height:100%; object-fit:contain; display:block; }
+  #hwm { position:relative; box-sizing:border-box; background:#000; border:2px solid #3d3934; aspect-ratio:5 / 3; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+  #hwm > video, #hwm > img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; display:block; }
   #hwm.duo { flex-direction:column; gap:5%; padding:3%; background:#1d1a18; }
   #hwc { font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size:15px; line-height:1.5; text-transform:none; color:#e9e4d8; min-height:46px; }
   .panel .nav { display:flex; gap:10px; align-items:center; justify-content:center; flex-wrap:wrap; }
@@ -65,7 +82,7 @@
   .panel p { margin:0; }
   .panel .close { align-self:center; }
   .panel .box { max-width:460px; max-height:100%; overflow:auto; scrollbar-width:none; background:#161210; border:2px solid #ffa51e; box-shadow:5px 5px 0 #000;
-    padding:18px 16px; color:#e9e4d8; font-size:8px; line-height:2; text-transform:uppercase; display:flex; flex-direction:column; gap:14px; }
+    padding:18px 16px; color:#e9e4d8; font-size:9px; box-sizing:border-box; line-height:2; text-transform:uppercase; display:flex; flex-direction:column; gap:14px; }
   .panel .box::-webkit-scrollbar { display:none; }
   .panel h1 { font-size:11px; font-weight:400; margin:0; color:#ffa51e; }
   .panel ol { margin:0; padding-left:22px; display:flex; flex-direction:column; gap:14px; }
@@ -74,6 +91,20 @@
   .panel .box > small { margin-top:0; }
   body:not(.free) .clear { display:none; }
   body.intro canvas { cursor:pointer; }
+  @media (pointer:coarse) { #btns button, #pre button, .panel button { padding:14px 12px 13px; } }                 /* big enough for a finger */
+  @media (max-width:700px), (max-height:480px) {                                                                   /* small screens: the choices sit at the bottom so the fire stays in view */
+    #done { align-items:flex-end; padding:0 12px 10px; } #done .box { padding:10px 12px; gap:8px; } #dnp { display:none; }
+  }
+  @media (max-height:480px) { #done .col { flex-direction:row; } #done .col button { flex:1; font-size:8px; padding:11px 6px 10px; } }
+  @media (max-height:420px) { body:not(.intro) #credit, body:not(.intro) #by { display:none; } }
+  @media (max-width:340px) { #credit { display:none; } }
+  @media (orientation:landscape) and (max-height:480px) {                                                          /* a phone held sideways: picture left, words right */
+    .panel { padding:6px; } .panel .box { padding:10px 12px; gap:8px; }
+    .panel .box.wide { display:grid; grid-template-columns:auto 1fr; grid-template-rows:auto auto auto 1fr auto; column-gap:14px; row-gap:6px; max-width:none; align-items:start; }
+    .box.wide #hwbar { grid-column:1 / 3; grid-row:1; } .box.wide #hwm { grid-column:1; grid-row:2 / 6; width:min(calc((100vh - 60px) * 5 / 3), 46vw); height:auto; }
+    .box.wide #hwk { grid-column:2; grid-row:2; } .box.wide #hwt { grid-column:2; grid-row:3; } .box.wide #hwc { grid-column:2; grid-row:4; min-height:0; font-size:13px; } .box.wide .nav { grid-column:2; grid-row:5; }
+    #hwm.duo { flex-direction:row; } #hwm.duo .tvf { width:56%; } #hwm.duo .phf { width:38%; }
+  }
   body.full #foot, body.full #credit, body.full #by, body.full #qr { display:none; }
   body.full { gap:0; }
   body.full canvas { cursor:none; }
@@ -97,6 +128,7 @@
   #pad .big button { flex:1; font-size:15px; color:#e9e4d8; }
   #pad .row { flex-wrap:wrap; }
   #pad .row button { flex:1 1 28%; }
+  body.pad { touch-action:none; overscroll-behavior:none; }
   @media (orientation: landscape) {              /* held sideways, like a game controller: left thumb steers, right thumb drops */
     body.pad #pad { display:grid; grid-template-columns:1.3fr 1fr 1.3fr; grid-template-rows:auto 1fr auto; gap:10px; padding:10px 14px;
       grid-template-areas:"big st drop" "big row drop" "big tip drop"; }
@@ -104,7 +136,7 @@
     #pad .drop { grid-area:drop; }
     #pad #pst { grid-area:st; }
     #pad .row { grid-area:row; align-content:center; }
-    #pad .row button { flex:1 1 40%; padding:11px 2px 10px; }
+    #pad .row button { flex:1 1 40%; padding:13px 2px 12px; }
     #pad .tip { grid-area:tip; font-size:6px; }
   }
 </style>
@@ -112,7 +144,7 @@
 <body class="intro">
 <canvas id="c" width="64" height="32"></canvas>
 <div id="foot">
-<div id="pre"><div><button id="howbtn">How to play</button><button id="tvbtn">Put it on your TV</button></div><p>embers fall from the top &middot; stack them on the log<br>then turn it on and watch your fire burn</p></div>
+<div id="pre"><div><button id="howbtn">How to play</button><button id="tvbtn">Put it on your TV</button><button id="addbtn">Add your phone</button></div><p>embers fall from the top &middot; stack them on the log<br>then turn it on and watch your fire burn</p></div>
 <div id="bar">
   <div id="lvl"></div>
   <div id="btns">
@@ -122,7 +154,7 @@
     <div class="b clear"><button id="clear">Clear</button><small>wipe the log</small></div>
     <div class="b"><button id="menu">Menu</button><small>change mode</small></div>
     <div class="b"><button id="full">Full screen</button><small>only the fire</small></div>
-    <div class="b"><button id="phone">Phone</button><small>use it as the controller</small></div>
+    <div class="b phone"><button id="phone">Phone</button><small>use it as the controller</small></div>
   </div>
   <div id="hint"></div>
 </div>
@@ -140,6 +172,7 @@
     <p class="plain">Scan this code with your phone camera and tap the link. Your phone becomes the controller, so you can play from the couch.</p>
     <canvas id="apq" width="1" height="1"></canvas>
     <div id="apc"></div>
+    <div id="aps" class="plain"></div>
     <button class="close" id="apskip">Play without a phone</button>
   </div>
 </div>
@@ -170,13 +203,13 @@
 <a id="credit" href="https://pixabay.com/" target="_blank" rel="noopener">fire sound: SoundReality on Pixabay</a>
 <div id="qr"><div>play from your phone</div><canvas id="qrc" width="1" height="1"></canvas><div>scan with your camera</div><div id="qrcode"></div></div>
 <div id="pad"></div>
-<audio id="a1" src="fire.m4a" preload="auto" loop></audio>
+<audio id="a1" src="fire.m4a" preload="none" loop></audio>
 <script>
 (function () {
 'use strict';
 // opened from the QR code on a phone (?pad=CODE): this page becomes the controller and the game itself never starts
-var PAD = (location.search.match(/[?&]pad=([A-Za-z]{4})/) || [])[1];
-if (PAD) { document.body.className = 'pad'; runPad(PAD.toUpperCase()); return; }
+var PADQ = location.search.match(/[?&]pad=([^&]*)/i);
+if (PADQ) { document.body.className = 'pad'; runPad(/^[A-Za-z]{4}$/.test(PADQ[1]) ? PADQ[1].toUpperCase() : ''); return; }
 var W = 64, H = 32, TOP = 21;                      // TOP = the pixel row just above the log
 var FX = 14, COLS = 36, ROWS = 22;                 // the play area sits on the log: 36 pixels wide, 22 high
 var FIRE = ['#7a0c08', '#c8200c', '#f05a14', '#ffa51e', '#ffe46a'];
@@ -187,37 +220,64 @@ function hash(x, y) { var h = (x * 73856093) ^ (y * 19349663); h = (h ^ (h >>> 1
 
 // ---------- the controller page (phone) ----------
 function runPad(code) {
-  var el = document.getElementById('pad'), peer = null, conn = null;
+  var el = document.getElementById('pad'), peer = null, conn = null, tries = 0, timer = null, lastPong = 0, id = 'yule-log-tv-' + code;
   el.innerHTML = '<div class="st" id="pst">finding the tv...</div>' +
-    '<div class="row"><button data-c="play">Play</button><button data-c="pause">Pause</button><button data-c="on">Turn on</button><button data-c="full">Full screen</button><button data-c="menu">Menu</button></div>' +
+    '<div class="row"><button data-c="play">Play</button><button data-c="pause">Pause</button><button data-c="on">Turn on</button><button data-c="full">Full screen</button><button data-c="clear">Clear</button><button data-c="menu">Menu</button></div>' +
     '<button class="drop" data-c="drop">Drop</button>' +
     '<div class="big"><button data-c="left">Left</button><button data-c="right">Right</button></div>' +
-    '<div class="st tip">on the menu: left and right choose, drop picks<br>play also takes you to the next fire</div>';
+    '<div class="st tip">in a menu: left and right choose, drop picks<br>play also takes you to the next fire</div>';
   var st = document.getElementById('pst');
   function say(t) { st.textContent = t; }
-  function send(c) { if (conn && conn.open) conn.send({ c: c }); try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) {} }
+  if (!code) { say('that code is not valid. scan the code on the tv again'); return; }
+  function live() { return conn && conn.open; }
+  function send(c) { if (live()) conn.send({ c: c }); try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) {} }
   Array.prototype.forEach.call(el.querySelectorAll('button'), function (b) {
-    var c = b.getAttribute('data-c'), wait = null, rep = null;
-    function stop() { clearTimeout(wait); clearInterval(rep); }
+    var c = b.getAttribute('data-c'), wait = null, rep = null, down = {};
+    function stop() { clearTimeout(wait); clearInterval(rep); wait = rep = null; }
+    function up(e) { delete down[e.pointerId]; if (!Object.keys(down).length) stop(); }             // only stop when the last finger lifts
     b.addEventListener('pointerdown', function (e) {
-      e.preventDefault(); stop(); send(c);
+      e.preventDefault(); down[e.pointerId] = 1; stop(); send(c);
       if (c === 'left' || c === 'right') wait = setTimeout(function () { rep = setInterval(function () { send(c); }, 75); }, 260);   // hold to keep sliding
     });
-    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) { b.addEventListener(n, stop); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) { b.addEventListener(n, up); });
     b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   });
-  function link() {
-    if (!peer || peer.destroyed) return;
-    conn = peer.connect('yule-log-tv-' + code, { reliable: true });
-    conn.on('open', function () { say('connected to tv ' + code + '. you are the controller'); });
-    conn.on('close', function () { say('lost the tv. trying again...'); setTimeout(link, 1500); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) Array.prototype.forEach.call(el.querySelectorAll('button'), function (b) { b.dispatchEvent(new Event('pointercancel')); }); });
+  // one connection at a time, one retry timer, and a heartbeat so a dead link is noticed
+  function later(fn, ms) { clearTimeout(timer); timer = setTimeout(fn, Math.min(15000, ms * (1 + Math.min(tries, 6) * 0.5))); }
+  function drop() { var old = conn; conn = null; if (old) { try { old.close(); } catch (e) {} } }
+  function attempt() {
+    clearTimeout(timer); if (live()) return;
+    if (!peer || peer.destroyed) { fresh(); return; }
+    if (peer.disconnected) { try { peer.reconnect(); } catch (e) {} later(attempt, 3000); return; }
+    drop(); tries++;
+    var c = conn = peer.connect(id, { reliable: true });
+    c.on('open', function () { if (c !== conn) { try { c.close(); } catch (e) {} return; } clearTimeout(timer); tries = 0; lastPong = Date.now(); say('connected to tv ' + code + '. you are the controller'); });
+    c.on('data', function (m) { if (c === conn && m && m.pong) lastPong = Date.now(); });
+    c.on('close', function () { if (c === conn) { conn = null; say('lost the tv. trying again...'); later(attempt, 1500); } });
+    later(function () {                               // nothing opened in time: say so, and try again
+      if (live()) return;
+      if (tries >= 3) say('this phone cannot reach tv ' + code + '. check the game is still open there, and that both are online');
+      attempt();
+    }, 6000);
   }
-  loadScript('vendor/peerjs.min.js', function () {
+  function fresh() {
+    clearTimeout(timer); drop(); if (peer && !peer.destroyed) { try { peer.destroy(); } catch (e) {} }
     peer = new Peer();
-    peer.on('open', link);
-    peer.on('disconnected', function () { try { peer.reconnect(); } catch (e) {} });
-    peer.on('error', function () { say('cannot find tv ' + code + '. is the game still open on it?'); setTimeout(link, 2500); });
-  });
+    peer.on('open', attempt);
+    peer.on('disconnected', function () { if (!live()) later(attempt, 3000); else { try { peer.reconnect(); } catch (e) {} } });   // a working link does not need the broker
+    peer.on('error', function (err) {
+      if (live()) return;
+      if (err && err.type === 'peer-unavailable') { say('cannot find tv ' + code + '. is the game still open on it?'); later(attempt, 3000); }
+      else { say('cannot reach the connection service. trying again...'); tries++; later(fresh, 4000); }
+    });
+  }
+  setInterval(function () {
+    if (!live()) return;
+    try { conn.send({ c: 'ping' }); } catch (e) {}
+    if (Date.now() - lastPong > 9500) { say('lost the tv. trying again...'); drop(); attempt(); }
+  }, 3000);
+  loadScript('vendor/peerjs.min.js', fresh);
 }
 
 // ---------- the still scene ----------
@@ -278,15 +338,22 @@ function setLevel(L) {
   lvlEl.textContent = 'FIRE ' + L + ' / ' + LEVELS;
 }
 var mode = 'game';                                 // 'game' = fill the growing outlines, 'free' = build your own fire
+var noSave = false;                               // set by the test hooks, so they can never overwrite a real save
 function save() {
+  if (noSave) return;
   try {
     var g = Array.prototype.join.call(grid, '');
     if (mode === 'free') localStorage.setItem('yule-log-free', g); else localStorage.setItem('yule-log-fires', level + ':' + g);
   } catch (e) {}
 }
-function fill(str) { if (!str || str.length !== grid.length) return false; for (var i = 0; i < grid.length; i++) grid[i] = Math.min(5, +str[i] || 0); return true; }
+function fill(str) {                               // read a saved fire; each column is packed down so a damaged save cannot leave holes
+  if (!str || str.length !== grid.length) return false;
+  grid.fill(0);
+  for (var x = 0; x < COLS; x++) { var k = 0; for (var y = ROWS - 1; y >= 0; y--) { var v = Math.min(5, +str[y * COLS + x] || 0); if (v) grid[(ROWS - 1 - k++) * COLS + x] = v; } }
+  return true;
+}
 function load() {                                  // game: returns the fire you were on
-  try { var s = (localStorage.getItem('yule-log-fires') || '').split(':'), L = +s[0]; if (L >= 1 && L <= LEVELS && fill(s[1])) return L; } catch (e) {}
+  try { var s = (localStorage.getItem('yule-log-fires') || '').split(':'), L = +s[0]; if (L === (L | 0) && L >= 1 && L <= LEVELS && fill(s[1])) return L; } catch (e) {}
   return 1;
 }
 function loadFree() { try { fill(localStorage.getItem('yule-log-free')); } catch (e) {} }
@@ -325,7 +392,9 @@ function land() {
     save(); spawn(); return;
   }
   if (k >= target[x]) {                            // outside the outline: the fire goes out and you start again
-    state = 'fail'; failAt = { x: x, y: y }; failUntil = performance.now() + 1300; piece = null; thud(); return;
+    state = 'fail'; failAt = { x: x, y: y }; failUntil = performance.now() + 1300; piece = null; thud();
+    if (!noSave) { try { localStorage.setItem('yule-log-fires', '1:' + new Array(grid.length + 1).join('0')); } catch (e) {} }   // the miss counts even if the page is reloaded
+    return;
   }
   grid[y * COLS + x] = colour(x, k, FINAL[x]);
   save();
@@ -388,7 +457,7 @@ function flame(put) {
       var grow = 1 + (0.17 * Math.sin(ftick * 0.5 + sx * 0.45) + 0.08 * Math.sin(ftick * 0.93 + sx * 1.9)) * wild;   // each column swells and sinks
       var sk = Math.floor(k / grow); if (sk >= h) continue;
       if (sk === h - 1 && hash(sx + ftick * 7, k) % 4 === 0) continue;                                              // tips flicker
-      put(FX + x, TOP - k, RGB[tmpl[(ROWS - 1 - sk) * COLS + sx] - 1]);
+      var tc = tmpl[(ROWS - 1 - sk) * COLS + sx]; if (tc) put(FX + x, TOP - k, RGB[tc - 1]);
     }
   }
   sparks.forEach(function (s) { put(s.x, s.y, RGB[Math.max(0, s.col - 1 - (s.life < 3 ? 2 : s.life < 6 ? 1 : 0))]); });
@@ -408,13 +477,6 @@ var GLYPH = {
   N: ['110', '101', '101', '101', '101'], X: ['101', '101', '010', '101', '101'], ':': ['000', '010', '000', '010', '000'],
   T: ['111', '010', '010', '010', '010'], U: ['101', '101', '101', '101', '111'], Y: ['101', '101', '010', '010', '010']
 };
-function banner(put, str) {                        // a line of pixel text on a dark strip along the top of the picture
-  var tw = str.length * 4 - 1, x0 = Math.floor((W - tw) / 2), x, y;
-  for (y = 0; y <= 8; y++) for (x = 0; x < W; x++) put(x, y, [22, 18, 16]);
-  str.split('').forEach(function (ch, n) {
-    if (GLYPH[ch]) GLYPH[ch].forEach(function (row, r) { for (var c = 0; c < 3; c++) if (row[c] === '1') put(x0 + n * 4 + c, 2 + r, RGB[4]); });
-  });
-}
 function words(put, str, x0, y0, c) {              // a line of 3x5 pixel letters
   str.split('').forEach(function (ch, n) {
     if (GLYPH[ch]) GLYPH[ch].forEach(function (row, r) { for (var k = 0; k < 3; k++) if (row[k] === '1') put(x0 + n * 4 + k, y0 + r, c); });
@@ -461,12 +523,21 @@ function render() {
 }
 var burnAt = 0;
 function loop(t) {
-  if (intro) { render(); requestAnimationFrame(loop); return; }
-  if (on) {
-    if (t >= burnAt) { burn(); burnAt = t + 95; }                  // about 10 frames a second, for the GIF feel
-  } else if (state === 'fail') { if (t >= failUntil) restart(); }
+  try { tick(t); } catch (e) { if (window.console) console.error(e); }   // one bad frame must never stop the game
+  requestAnimationFrame(loop);
+}
+function tick(t) {
+  if (intro) {                                       // landing and menu: redraw only when the choice or the blink changes
+    var key = intro + choice + (Date.now() / 450 | 0); if (key !== loop.k) { loop.k = key; render(); }
+    return;
+  }
+  if (on) {                                          // the fire steps about 10 times a second, so that is how often it is drawn
+    if (t >= burnAt) { burn(); burnAt = t + 95; render(); }
+    return;
+  }
+  if (state === 'fail') { if (t >= failUntil) restart(); }
   else if (piece && !paused && t >= fallAt) { step(); fallAt = t + FALL; }
-  render(); requestAnimationFrame(loop);
+  render();
 }
 
 // ---------- sound: one real fire recording set to loop, so it keeps going for as long as the fire is on ----------
@@ -499,12 +570,14 @@ function buttons() {
   playBtn.textContent = !next ? 'Play' : state === 'won' ? 'Play again' : 'Next fire';
   playBtn.nextElementSibling.textContent = !next ? 'start or carry on' : state === 'won' ? 'start from fire 1' : 'go to fire ' + (level + 1);
 }
-function setPause(v) { paused = v; fallAt = performance.now() + Math.max(FALL, 450); buttons(); }
-function turnOn() { if (on || state === 'fail') return; on = true; document.body.classList.add('on'); piece = null; lightUp(); soundOn(); buttons(); }
+function setPause(v) { if (paused !== v || v) fallAt = performance.now() + Math.max(FALL, 450); paused = v; buttons(); }   // pressing Play while already playing must not re-hang the ember
+var heldPiece = null;                              // the ember that was falling when the fire was turned on; it comes back where it was
+function turnOn() { if (on || state === 'fail') return; on = true; document.body.classList.add('on'); heldPiece = piece; piece = null; lightUp(); soundOn(); buttons(); }
 function turnOff() {
   on = false; document.body.classList.remove('on'); soundOff();
-  if (pendingNext) { pendingNext = false; setLevel(level + 1); save(); }      // the next, bigger outline
-  spawn(); buttons();
+  if (pendingNext) { pendingNext = false; setLevel(level + 1); save(); heldPiece = null; }      // the next, bigger outline
+  if (heldPiece && state === 'build') { piece = heldPiece; fallAt = performance.now() + Math.max(FALL, 450); } else spawn();
+  heldPiece = null; buttons();
 }
 function play() {                                  // start, carry on after a pause, or leave the fire and go on to the next one
   if (state === 'fail') return;
@@ -515,7 +588,7 @@ function play() {                                  // start, carry on after a pa
 var hintEl = document.getElementById('hint');
 function begin(m) {                                // leave the menu and start one of the two modes
   mode = m; intro = false; grid.fill(0); state = 'build'; failAt = null; pendingNext = false;
-  document.body.classList.remove('intro'); document.body.classList.remove('qr'); document.body.classList.toggle('free', mode === 'free');
+  document.body.classList.remove('intro'); document.body.classList.toggle('free', mode === 'free');
   if (mode === 'free') {
     loadFree(); target.fill(0); FALL = 90; lvlEl.textContent = 'YOUR FIRE';
     hintEl.innerHTML = 'stack embers on the log any way you like, then turn it on<br>arrows move &middot; space drops &middot; or tap a column';
@@ -523,13 +596,12 @@ function begin(m) {                                // leave the menu and start o
     setLevel(load()); if (complete()) { if (level < LEVELS) setLevel(level + 1); else setLevel(1), grid.fill(0); }
     hintEl.innerHTML = 'fill the outline to light the fire &middot; one pixel outside and you start again<br>arrows move &middot; space drops &middot; or tap a column';
   }
-  spawn(); play(); askPhone();
+  fit(); spawn(); play(); askPhone();
 }
 function toMenu() {                                // back to the two choices; whatever you built is kept
   if (state === 'fail') return;
   if (on) { on = false; document.body.classList.remove('on'); soundOff(); if (pendingNext) { pendingNext = false; setLevel(level + 1); save(); } }
-  piece = null; intro = 'menu'; document.body.classList.add('intro'); document.body.classList.remove('full'); fit(); buttons();
-  if (tv && !phones) document.body.classList.add('qr');
+  piece = null; heldPiece = null; intro = 'menu'; loop.k = null; document.body.classList.add('intro'); closeDone(); setFull(false, false, true); buttons();
 }
 function pick(e) { var r = cv.getBoundingClientRect(); return (e.clientY - r.top) / r.height < 0.5 ? 0 : 1; }
 document.getElementById('menu').addEventListener('click', toMenu);
@@ -538,16 +610,22 @@ document.getElementById('clear').addEventListener('click', function (e) { clearF
 
 // ---------- the phone as the controller: the big screen shows a QR code, the phone that scans it steers the game ----------
 var tv = null, phones = 0, phoneBtn = document.getElementById('phone');
-function loadScript(src, done) { var el = document.createElement('script'); el.src = src; el.onload = done; document.head.appendChild(el); }
+function loadScript(src, done) {                    // each library is fetched once; later calls just wait for it
+  var m = loadScript.m || (loadScript.m = {}), e = m[src];
+  if (e) { if (e.ready) done(); else e.q.push(done); return; }
+  e = m[src] = { ready: false, q: [done] };
+  var el = document.createElement('script'); el.src = src; el.onload = function () { e.ready = true; e.q.splice(0).forEach(function (f) { f(); }); }; document.head.appendChild(el);
+}
 function unlock() {                                // browsers only allow sound after a press on this screen; the first PLAY is that press
   try { var A = window.AudioContext || window.webkitAudioContext, a = thud.ac || (thud.ac = new A()); if (a.state === 'suspended') a.resume(); } catch (e) {}
   players.forEach(function (p) {
+    p.preload = 'auto';                             // the sound is only fetched from this first press on, not on page open
     if (!p.paused) return;
     try { p.muted = true; var pr = p.play(); if (pr && pr.then) pr.then(function () { p.pause(); p.currentTime = 0; p.muted = false; }).catch(function () { p.muted = false; }); } catch (e) {}
   });
 }
-function bigScreen() { return innerWidth >= 700 && !(window.matchMedia && matchMedia('(pointer: coarse)').matches); }
-function toChoices() { intro = 'menu'; unlock(); if (bigScreen() && location.protocol !== 'file:') openRoom(); }
+function bigScreen() { return innerWidth >= 700 && Math.min(innerWidth, innerHeight) >= 520; }      // a TV, laptop or tablet: not a phone, whichever way it is held
+function toChoices() { intro = 'menu'; loop.k = null; unlock(); if (bigScreen() && location.protocol !== 'file:') openRoom(); }
 function drawQR(text) {
   var q = qrcode(0, 'M'); q.addData(text); q.make(); var n = q.getModuleCount();
   [['qrc', '#e9e4d8', '#161210'], ['apq', '#ffffff', '#000000']].forEach(function (t) {       // the corner panel, and the "add your phone" window
@@ -555,33 +633,59 @@ function drawQR(text) {
     c.width = c.height = n + 4; g.fillStyle = t[1]; g.fillRect(0, 0, n + 4, n + 4); g.fillStyle = t[2];
     for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) if (q.isDark(y, x)) g.fillRect(x + 2, y + 2, 1, 1);
   });
-  document.getElementById('apc').textContent = tv.code;
+  document.getElementById('apc').textContent = tv.code; document.getElementById('qrcode').textContent = tv.code;
 }
+var links = [], MAX_PHONES = 4, linkNote = document.getElementById('aps');
+function phoneCount() { phones = links.length; phoneBtn.textContent = phones ? (phones > 1 ? phones + ' phones' : 'Phone on') : 'Phone'; }
+function unlink(c) { var i = links.indexOf(c); if (i >= 0) { links.splice(i, 1); phoneCount(); } try { c.close(); } catch (e) {} }
 function openRoom() {
-  if (tv) { if (!document.body.classList.contains('addp')) document.body.classList.add('qr'); return; }
+  if (tv) return;
   var letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ', code = '';
   for (var i = 0; i < 4; i++) code += letters[Math.random() * letters.length | 0];
-  tv = { code: code };
+  tv = { code: code }; linkNote.textContent = 'getting the code ready...';
   loadScript('vendor/qrcode.js', function () { loadScript('vendor/peerjs.min.js', function () {
+    var mine = tv, wait = 2000;
     drawQR(location.origin + location.pathname + '?pad=' + code);
-    document.getElementById('qrcode').textContent = code;
     var peer = tv.peer = new Peer('yule-log-tv-' + code);
-    peer.on('open', function () { if (!phones && !document.body.classList.contains('addp') && intro) document.body.classList.add('qr'); });
+    peer.on('open', function () { wait = 2000; linkNote.textContent = ''; });
     peer.on('connection', function (c) {
-      c.on('open', function () { phones++; document.body.classList.remove('qr'); phoneBtn.textContent = 'Phone on'; closeAsk(); });
-      c.on('data', remote);
-      c.on('close', function () { phones = Math.max(0, phones - 1); if (!phones) phoneBtn.textContent = 'Phone'; });
+      c.on('open', function () {
+        if (links.length >= MAX_PHONES) { try { c.close(); } catch (e) {} return; }                    // a handful of phones is plenty
+        c.seen = Date.now(); links.push(c); phoneCount(); closeAsk();
+      });
+      c.on('data', function (m) {
+        if (links.indexOf(c) < 0 || !m || typeof m.c !== 'string') return;
+        c.seen = Date.now();
+        if (m.c === 'ping') { try { c.send({ pong: 1 }); } catch (e) {} return; }
+        remote(m);
+      });
+      c.on('close', function () { unlink(c); });
+      c.on('error', function () { unlink(c); });
     });
-    peer.on('disconnected', function () { try { peer.reconnect(); } catch (e) {} });
-    peer.on('error', function (err) { if (err && err.type === 'unavailable-id') { try { peer.destroy(); } catch (e) {} tv = null; openRoom(); } });
+    peer.on('disconnected', function () {             // the code service dropped us: linked phones keep working, new ones have to wait
+      if (tv !== mine) return;
+      linkNote.textContent = 'the phone link is not reachable right now. trying again...';
+      setTimeout(function () { if (tv === mine && !peer.destroyed && peer.disconnected) { try { peer.reconnect(); } catch (e) {} } }, wait); wait = Math.min(30000, wait * 2);
+    });
+    peer.on('error', function (err) {
+      if (tv !== mine) return;
+      if (err && err.type === 'unavailable-id') { try { peer.destroy(); } catch (e) {} tv = null; openRoom(); }
+      else if (peer.disconnected || peer.destroyed) linkNote.textContent = 'the phone link is not reachable right now. you can still play here';
+    });
   }); });
 }
+setInterval(function () {                          // a phone that has gone quiet (asleep, closed, out of range) is let go
+  var now = Date.now(); links.slice().forEach(function (c) { if (now - c.seen > 10000) unlink(c); });
+}, 3000);
+var REMOTE = { left: 1, right: 1, drop: 1, play: 1, pause: 1, on: 1, full: 1, menu: 1, clear: 1 }, doneAt = 0;
 function remote(m) {                               // one press from a phone
-  var c = m && m.c; if (!c || state === 'fail') return;
-  if (document.body.classList.contains('how')) closeHow();          // a phone has joined and is pressing things: get the window out of the way
-  closeAsk();
+  var c = m && m.c; if (!REMOTE[c] || state === 'fail') return;
+  if (document.body.classList.contains('how')) closeHow();          // a phone has joined and is pressing things: get the windows out of the way
+  document.body.classList.remove('tvp'); closeAsk();
   if (doneOpen()) {                                                   // the three choices: left and right move, drop picks, play goes on
     if (c === 'left') { doneSel = (doneSel + 2) % 3; doneMark(); } else if (c === 'right') { doneSel = (doneSel + 1) % 3; doneMark(); }
+    else if (c === 'menu') { closeDone(); toMenu(); }
+    else if (performance.now() - doneAt < 900) return;                // a drop still being mashed from the level must not answer the window
     else if (c === 'drop') doneChoose(doneSel, false); else if (c === 'play') doneChoose(0, false); else if (c === 'full') doneChoose(1, false);
     return;
   }
@@ -594,7 +698,7 @@ function remote(m) {                               // one press from a phone
   if (c === 'play') play(); else if (c === 'pause') pause(); else if (c === 'on') turnOn(); else if (c === 'menu') toMenu(); else if (c === 'clear') clearFree();
   else if (!on && !paused && piece) { if (c === 'left') moveTo(piece.x - 1); else if (c === 'right') moveTo(piece.x + 1); else if (c === 'drop') drop(); }
 }
-phoneBtn.addEventListener('click', function () { if (document.body.classList.contains('qr')) document.body.classList.remove('qr'); else openRoom(); phoneBtn.blur(); });
+phoneBtn.addEventListener('click', function () { showPhone(); phoneBtn.blur(); });
 window.__yule = function (cmd) {
   if (cmd === 'finish' && mode === 'game' && state === 'build' && !on) { for (var fx = 0; fx < COLS; fx++) while (state === 'build' && !on && height(fx) < target[fx]) { piece = { x: fx, y: 0, w: 1, h: 1 }; drop(); } }   // test helper: fill the current outline
   var need = -1; for (var nx = 0; nx < COLS && need < 0; nx++) if (target[nx] !== 255 && height(nx) < target[nx]) need = nx;
@@ -604,56 +708,65 @@ playBtn.addEventListener('click', function () { play(); playBtn.blur(); });
 pauseBtn.addEventListener('click', function () { pause(); pauseBtn.blur(); });
 powerBtn.addEventListener('click', function () { turnOn(); powerBtn.blur(); });
 addEventListener('keydown', function (e) {
-  if (document.body.classList.contains('addp')) { if (e.key === 'Escape' || e.key === 'Enter') closeAsk(); e.preventDefault(); return; }
-  if (doneOpen()) {
-    if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { doneSel = (doneSel + 2) % 3; doneMark(); } else if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { doneSel = (doneSel + 1) % 3; doneMark(); }
-    else if (e.key === 'Enter' || e.key === ' ') doneChoose(doneSel, true); else if (e.key === 'Escape') closeDone(); else return;
-    e.preventDefault(); return;
+  if (e.metaKey || e.ctrlKey || e.altKey) return;                    // browser shortcuts stay the browser's
+  var k = e.key, body = document.body.classList, used = true;
+  var playing = !intro && !on && !paused && !body.contains('addp') && !body.contains('how') && !body.contains('tvp') && !doneOpen();
+  if (e.repeat && !(playing && (k === 'ArrowLeft' || k === 'ArrowRight' || (k === ' ' && mode === 'free')))) {   // a held key only repeats for steering, and for pouring blocks in Build a fire
+    if (k === ' ' || k === 'Enter' || k.indexOf('Arrow') === 0) e.preventDefault(); return;
   }
-  if (document.body.classList.contains('how')) {
-    if (e.key === 'Escape') closeHow(); else if (e.key === 'ArrowRight' || e.key === 'Enter') howEl.next.click(); else if (e.key === 'ArrowLeft') howEl.back.click();
-    e.preventDefault(); return;
+  if (body.contains('addp')) { if (k === 'Escape' || k === 'Enter') closeAsk(); else used = false; }
+  else if (doneOpen()) {
+    if (k === 'ArrowUp' || k === 'ArrowLeft') { doneSel = (doneSel + 2) % 3; doneMark(); } else if (k === 'ArrowDown' || k === 'ArrowRight') { doneSel = (doneSel + 1) % 3; doneMark(); }
+    else if (k === 'Enter' || k === ' ') { if (performance.now() - doneAt > 900) doneChoose(doneSel, true); }   // not the instant it appears: the drop key may still be going
+    else if (k === 'Escape') closeDone(); else used = false;
   }
-  if (document.body.classList.contains('tvp')) { if (e.key === 'Escape') document.body.classList.remove('tvp'); return; }
-  if (e.key === 'Escape' && document.body.classList.contains('full')) { setFull(false, true); return; }
-  if (intro) {
-    if (intro === 'menu' && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) choice = 1 - choice;
-    else if (e.key === 'Enter' || e.key === ' ') { if (intro === 'play') firstPlay(); else begin(choice ? 'game' : 'free'); }
-    else return;
-    e.preventDefault(); return;
+  else if (body.contains('how')) { if (k === 'Escape') closeHow(); else if (k === 'ArrowRight' || k === 'Enter') howEl.next.click(); else if (k === 'ArrowLeft') howEl.back.click(); else used = false; }
+  else if (body.contains('tvp')) { if (k === 'Escape' || k === 'Enter') body.remove('tvp'); else used = false; }
+  else if (k === 'Escape' && isFull()) setFull(false, true);
+  else if (intro) {
+    if (intro === 'menu' && (k === 'ArrowUp' || k === 'ArrowDown')) choice = 1 - choice;
+    else if (k === 'Enter' || k === ' ') { if (intro === 'play') firstPlay(); else begin(choice ? 'game' : 'free'); }
+    else used = false;
   }
-  if (e.key === 'Enter') { if (on || paused) play(); else turnOn(); return; }
-  if (e.key === 'p' || e.key === 'P') { if (on || paused) play(); else pause(); return; }
-  if (on || paused || !piece) return;
-  if (e.key === 'ArrowLeft') moveTo(piece.x - 1); else if (e.key === 'ArrowRight') moveTo(piece.x + 1);
-  else if (e.key === ' ' || e.key === 'ArrowDown') drop(); else return;
-  e.preventDefault();
+  else if (k === 'Enter') { if (on || paused) play(); else turnOn(); }
+  else if (k === 'p' || k === 'P') { if (on || paused) play(); else pause(); }
+  else if (k === 'm' || k === 'M') toMenu();                           // for a TV remote or keyboard with no pointer
+  else if (k === 'f' || k === 'F') setFull(!isFull(), true);
+  else if (k === 'c' || k === 'C') clearFree();
+  else if (on || paused || !piece) used = false;
+  else if (k === 'ArrowLeft') moveTo(piece.x - 1); else if (k === 'ArrowRight') moveTo(piece.x + 1);
+  else if (k === ' ' || k === 'ArrowDown') drop(); else used = false;
+  if (used) e.preventDefault();
 });
 // mouse or finger: point at a column and let go, and the pixel drops there
 var held = false;
 function column(e) { var r = cv.getBoundingClientRect(); return Math.floor((e.clientX - r.left) / r.width * W) - FX - (piece ? piece.w >> 1 : 0); }
 cv.addEventListener('pointerdown', function (e) { if (isFull()) { setFull(false, true); return; } if (intro) { if (intro === 'play') firstPlay(); else begin(pick(e) ? 'game' : 'free'); return; } if (on || paused || !piece) return; cv.setPointerCapture(e.pointerId); held = true; moveTo(column(e)); });
-cv.addEventListener('pointermove', function (e) { if (intro === 'menu') choice = pick(e); else if (held && !on) moveTo(column(e)); });
-cv.addEventListener('pointerup', function (e) { if (held && !on && piece) { moveTo(column(e)); drop(); } held = false; });
+cv.addEventListener('pointermove', function (e) { if (intro === 'menu') choice = pick(e); else if (held && !on && !paused) moveTo(column(e)); });
+cv.addEventListener('pointerup', function (e) { if (held && !on && !paused && piece) { moveTo(column(e)); drop(); } held = false; });
 cv.addEventListener('pointercancel', function () { held = false; });
 
 function fit() {
-  var k = Math.max(1, Math.floor(Math.min((innerWidth - 24) / W, (innerHeight - 170) / H)));
-  if (document.body.classList.contains('full')) k = Math.min(innerWidth / W, innerHeight / H);       // only the fire, as big as the screen allows
+  var z = Math.max(1, Math.min(innerWidth / 1280, innerHeight / 720));             // on a TV the buttons, text and windows grow with the screen
+  document.documentElement.style.setProperty('--z', z.toFixed(3));
+  document.body.classList.toggle('small', !bigScreen());
+  var reserve = Math.max(110, document.getElementById('foot').getBoundingClientRect().height + 46);
+  var k = Math.max(1, Math.floor(Math.min((innerWidth - 24) / W, (innerHeight - reserve) / H)));
+  if (document.body.classList.contains('full')) { k = Math.min(innerWidth / W, innerHeight / H); if (k >= 2) k = Math.floor(k); }   // only the fire, on whole pixels
   cv.style.width = (W * k) + 'px'; cv.style.height = (H * k) + 'px';
 }
 addEventListener('resize', fit);
 
 // ---------- full screen: hide everything but the fireplace ----------
-function setFull(v, pressed) {                     // pressed = this came from a press on this screen, so the browser will allow real full screen
+function setFull(v, pressed, quiet) {              // pressed = this came from a press on this screen, so the browser will allow real full screen
   if (v && intro) return;
+  var was = document.body.classList.contains('full');
   document.body.classList.toggle('full', v); fit();
-  if (!v) setTimeout(openDone, 250);
-  if (!pressed) return;
+  if (!v && was && !quiet) setTimeout(openDone, 250);
   try {
     var el = document.documentElement;
-    if (v) { var go = el.requestFullscreen || el.webkitRequestFullscreen; if (go) { var r = go.call(el); if (r && r.catch) r.catch(function () {}); } }
-    else if (document.fullscreenElement || document.webkitFullscreenElement) { var out = document.exitFullscreen || document.webkitExitFullscreen; if (out) out.call(document); }
+    if (v && pressed) { var go = el.requestFullscreen || el.webkitRequestFullscreen; if (go) { var r = go.call(el); if (r && r.catch) r.catch(function () {}); } }
+    else if (!v && (document.fullscreenElement || document.webkitFullscreenElement)) { var out = document.exitFullscreen || document.webkitExitFullscreen; if (out) { var q = out.call(document); if (q && q.catch) q.catch(function () {}); } }   // leaving needs no press
   } catch (e) {}
 }
 function isFull() { return document.body.classList.contains('full'); }
@@ -678,7 +791,7 @@ document.getElementById('full').addEventListener('click', function (e) { setFull
 setLevel(1); buttons(); fit(); requestAnimationFrame(loop);
 
 // test hook, not used in play: #fire=5 shows the outline for fire 5 with the earlier fires already built; #fire=5-on shows fire 5 built and burning
-if (location.hash.indexOf('#fire=') === 0) {
+if (location.hash.indexOf('#fire=') === 0) { noSave = true;
   var hv = location.hash.slice(6).split('-'), hl = Math.max(1, Math.min(LEVELS, +hv[0] || 1)), lit = hv[1] === 'on';
   grid.fill(0); state = 'build';
   var built = outline(lit ? hl : Math.max(1, hl - 1));
@@ -723,7 +836,7 @@ function howShow(i) {
   howEl.bar.style.transition = 'none'; howEl.bar.style.width = '0'; void howEl.bar.offsetWidth; howEl.bar.style.transition = 'width ' + secs + 's linear'; howEl.bar.style.width = '100%';
   howTimer = setTimeout(function () { if (howAt < HOW.length - 1) howShow(howAt + 1); else closeHow(); }, secs * 1000); howEl.step.textContent = (i + 1) + ' / ' + HOW.length;
   howEl.next.textContent = i === HOW.length - 1 ? 'Start' : 'Next'; howEl.back.style.visibility = i ? 'visible' : 'hidden';
-  m.textContent = ''; m.className = '';
+  howRelease(); m.textContent = ''; m.className = '';
   if (h.vid) {
     var v = document.createElement('video'); v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
     v.addEventListener('loadedmetadata', function () { if (v.duration > secs) v.playbackRate = Math.min(2.5, v.duration / secs); });   // speed a longer clip up so the whole thing fits the slide
@@ -746,8 +859,9 @@ function howShow(i) {
 }
 function phoneFrame(src) { var f = document.createElement('div'); f.className = 'phf'; var im = document.createElement('img'); im.src = src; im.alt = 'The controller on a phone'; f.appendChild(im); return f; }
 function openHow() { document.body.classList.add('how'); howShow(0); }
+function howRelease() { var v = howEl.media.querySelector('video'); if (v) { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {} } }   // TVs have few video decoders
 function closeHow() {
-  clearTimeout(howTimer); document.body.classList.remove('how'); howEl.media.textContent = '';
+  clearTimeout(howTimer); document.body.classList.remove('how'); howRelease(); howEl.media.textContent = '';
   if (intro === 'menu') askPhone();                 // on a big screen the first real step is linking the phone, before a mode is picked
 }
 function firstPlay() { toChoices(); openHow(); }
@@ -761,7 +875,7 @@ function openDone() {
   document.getElementById('dnt').textContent = won ? 'You built all ' + LEVELS + ' fires' : 'Fire ' + level + ' is lit';
   document.getElementById('dnp').textContent = won ? 'That is the biggest fire there is. What now?' : 'Nicely built. What now?';
   doneBtns[0].textContent = won ? 'Play again from fire 1' : 'Next fire (' + (level + 1) + ' of ' + LEVELS + ')';
-  doneSel = 0; doneMark(); document.body.classList.add('done');
+  doneSel = 0; doneMark(); doneAt = performance.now(); document.body.classList.add('done');
 }
 function closeDone() { document.body.classList.remove('done'); }
 function doneOpen() { return document.body.classList.contains('done'); }
@@ -779,14 +893,21 @@ function doneChoose(i, pressed) {
 doneBtns.forEach(function (b, i) { b.addEventListener('click', function () { doneChoose(i, true); }); });
 
 // ---------- "add your phone": comes up when a mode starts on a big screen with no phone linked yet ----------
-var phoneAsked = false;
-function askPhone() {
-  if (phoneAsked || phones || !bigScreen() || location.protocol === 'file:') return;
-  phoneAsked = true; openRoom(); document.body.classList.remove('qr'); document.body.classList.add('addp'); setPause(true);
+var phoneAsked = false, askPaused = false;
+function showPhone() {                             // the window with the big code; the Phone button and the menu open it too
+  if (location.protocol === 'file:') return;
+  openRoom(); document.body.classList.add('addp');
+  document.getElementById('apskip').textContent = phoneAsked ? 'Close' : 'Play without a phone';
+  askPaused = !intro && !on && !paused; if (askPaused) setPause(true);
 }
-function closeAsk() { if (!document.body.classList.contains('addp')) return; document.body.classList.remove('addp'); if (!intro && !on) setPause(false); }
+function askPhone() { if (phoneAsked || phones || !bigScreen()) return; showPhone(); phoneAsked = true; }
+function closeAsk() {
+  if (!document.body.classList.contains('addp')) return;
+  document.body.classList.remove('addp'); if (askPaused && !intro && !on) setPause(false); askPaused = false;
+}
 document.getElementById('apskip').addEventListener('click', closeAsk);   // the first press: on to the two choices, with the how-to-play window on top
 document.getElementById('howbtn').addEventListener('click', openHow);
+document.getElementById('addbtn').addEventListener('click', showPhone);
 howEl.next.addEventListener('click', function () { if (howAt < HOW.length - 1) howShow(howAt + 1); else closeHow(); });
 howEl.back.addEventListener('click', function () { if (howAt > 0) howShow(howAt - 1); });
 document.getElementById('hwskip').addEventListener('click', closeHow);

@@ -253,7 +253,10 @@ function runPad(code) {
     drop(); tries++;
     var c = conn = peer.connect(id, { reliable: true });
     c.on('open', function () { if (c !== conn) { try { c.close(); } catch (e) {} return; } clearTimeout(timer); tries = 0; lastPong = Date.now(); say('connected to tv ' + code + '. you are the controller'); });
-    c.on('data', function (m) { if (c === conn && m && m.pong) lastPong = Date.now(); });
+    c.on('data', function (m) {
+      if (c !== conn || !m || !m.pong) return; lastPong = Date.now();
+      var ob = document.querySelector('button[data-c="on"]'); if (ob && typeof m.on === 'boolean') ob.textContent = m.on ? 'Turn off' : 'Turn on';   // the button follows the fire on the TV
+    });
     c.on('close', function () { if (c === conn) { conn = null; say('lost the tv. trying again...'); later(attempt, 1500); } });
     later(function () {                               // nothing opened in time: say so, and try again
       if (live()) return;
@@ -391,9 +394,9 @@ function land() {
     }
     save(); spawn(); return;
   }
-  if (k >= target[x]) {                            // outside the outline: the fire goes out and you start again
+  if (k >= target[x]) {                            // outside the outline: the fire goes out and you start this fire again
     state = 'fail'; failAt = { x: x, y: y }; failUntil = performance.now() + 1300; piece = null; thud();
-    if (!noSave) { try { localStorage.setItem('yule-log-fires', '1:' + new Array(grid.length + 1).join('0')); } catch (e) {} }   // the miss counts even if the page is reloaded
+    if (!noSave) { try { localStorage.setItem('yule-log-fires', level + ':' + new Array(grid.length + 1).join('0')); } catch (e) {} }   // the miss counts even if the page is reloaded
     return;
   }
   grid[y * COLS + x] = colour(x, k, FINAL[x]);
@@ -406,7 +409,8 @@ function colour(x, k, full) {                      // hot yellow at the log, red
 }
 function step() { if (!piece) return; if (room(piece.x, piece.y + 1)) piece.y++; else land(); }
 function drop() { if (!piece) return; while (room(piece.x, piece.y + 1)) piece.y++; land(); }
-function restart() { grid.fill(0); state = 'build'; failAt = null; pendingNext = false; setLevel(1); save(); spawn(); }
+function restart() { grid.fill(0); state = 'build'; failAt = null; pendingNext = false; setLevel(1); save(); spawn(); }   // all eight done: back to fire 1
+function retry() { grid.fill(0); state = 'build'; failAt = null; pendingNext = false; setLevel(level); save(); spawn(); }   // a miss: the same fire again, empty
 function bells() {                                 // jingle jingle: a few shakes of sleigh bells
   try {
     var A = window.AudioContext || window.webkitAudioContext, a = thud.ac || (thud.ac = new A());
@@ -535,7 +539,7 @@ function tick(t) {
     if (t >= burnAt) { burn(); burnAt = t + 95; render(); }
     return;
   }
-  if (state === 'fail') { if (t >= failUntil) restart(); }
+  if (state === 'fail') { if (t >= failUntil) retry(); }
   else if (piece && !paused && t >= fallAt) { step(); fallAt = t + FALL; }
   render();
 }
@@ -566,6 +570,7 @@ var playBtn = document.getElementById('play'), pauseBtn = document.getElementByI
 function buttons() {
   playBtn.classList.toggle('act', !on && !paused); pauseBtn.classList.toggle('act', !on && paused); powerBtn.classList.toggle('act', on);
   var next = on && (pendingNext || state === 'won');                           // a fire was just finished: Play becomes the way forward
+  powerBtn.textContent = on ? 'Turn off' : 'Turn on'; powerBtn.nextElementSibling.textContent = on ? 'put the fire out' : 'light your fire';
   playBtn.classList.toggle('cta', next);
   playBtn.textContent = !next ? 'Play' : state === 'won' ? 'Play again' : 'Next fire';
   playBtn.nextElementSibling.textContent = !next ? 'start or carry on' : state === 'won' ? 'start from fire 1' : 'go to fire ' + (level + 1);
@@ -579,6 +584,7 @@ function turnOff() {
   if (heldPiece && state === 'build') { piece = heldPiece; fallAt = performance.now() + Math.max(FALL, 450); } else spawn();
   heldPiece = null; buttons();
 }
+function power() { if (on) play(); else turnOn(); }   // one button: light the fire, press again to put it out and go back to building
 function play() {                                  // start, carry on after a pause, or leave the fire and go on to the next one
   if (state === 'fail') return;
   if (on) turnOff();
@@ -594,7 +600,7 @@ function begin(m) {                                // leave the menu and start o
     hintEl.innerHTML = 'stack embers on the log any way you like, then turn it on<br>arrows move &middot; space drops &middot; or tap a column';
   } else {
     setLevel(load()); if (complete()) { if (level < LEVELS) setLevel(level + 1); else setLevel(1), grid.fill(0); }
-    hintEl.innerHTML = 'fill the outline to light the fire &middot; one pixel outside and you start again<br>arrows move &middot; space drops &middot; or tap a column';
+    hintEl.innerHTML = 'fill the outline to light the fire &middot; one pixel outside and you start that fire again<br>arrows move &middot; space drops &middot; or tap a column';
   }
   fit(); spawn(); play(); askPhone();
 }
@@ -656,8 +662,9 @@ function openRoom() {
       c.on('data', function (m) {
         if (links.indexOf(c) < 0 || !m || typeof m.c !== 'string') return;
         c.seen = Date.now();
-        if (m.c === 'ping') { try { c.send({ pong: 1 }); } catch (e) {} return; }
+        if (m.c === 'ping') { try { c.send({ pong: 1, on: on }); } catch (e) {} return; }
         remote(m);
+        links.forEach(function (l) { try { l.send({ pong: 1, on: on }); } catch (e) {} });   // every phone hears straight away whether the fire is lit
       });
       c.on('close', function () { unlink(c); });
       c.on('error', function () { unlink(c); });
@@ -695,7 +702,7 @@ function remote(m) {                               // one press from a phone
     return;
   }
   if (c === 'full') { setFull(!isFull(), false); return; }
-  if (c === 'play') play(); else if (c === 'pause') pause(); else if (c === 'on') turnOn(); else if (c === 'menu') toMenu(); else if (c === 'clear') clearFree();
+  if (c === 'play') play(); else if (c === 'pause') pause(); else if (c === 'on') power(); else if (c === 'menu') toMenu(); else if (c === 'clear') clearFree();
   else if (!on && !paused && piece) { if (c === 'left') moveTo(piece.x - 1); else if (c === 'right') moveTo(piece.x + 1); else if (c === 'drop') drop(); }
 }
 phoneBtn.addEventListener('click', function () { showPhone(); phoneBtn.blur(); });
@@ -706,7 +713,7 @@ window.__yule = function (cmd) {
 function pause() { if (!on && state !== 'fail') setPause(true); }
 playBtn.addEventListener('click', function () { play(); playBtn.blur(); });
 pauseBtn.addEventListener('click', function () { pause(); pauseBtn.blur(); });
-powerBtn.addEventListener('click', function () { turnOn(); powerBtn.blur(); });
+powerBtn.addEventListener('click', function () { power(); powerBtn.blur(); });
 addEventListener('keydown', function (e) {
   if (e.metaKey || e.ctrlKey || e.altKey) return;                    // browser shortcuts stay the browser's
   var k = e.key, body = document.body.classList, used = true;
@@ -817,7 +824,7 @@ var HOW = [
   { k: 'Mode 1 of 2 · Build a fire', t: 'Stack embers on the log', vid: 'tutorial/build.mp4',
     c: 'Embers fall from the top. Move them left or right, then drop them. Arrow keys and space, or tap.' },
   { k: 'Mode 1 of 2 · Build a fire', t: 'Turn it on', vid: 'tutorial/on.mp4',
-    c: 'Turn on lights the stack you built. Play takes you back to building.' },
+    c: 'Turn on lights the stack you built. Turn off takes you back to building.' },
   { k: 'Mode 1 of 2 · Build a fire', t: 'Go full screen', vid: 'tutorial/full.mp4',
     c: 'Full screen shows only the fire. Tap or press Escape to leave.' },
   { k: 'Mode 2 of 2 · Play the game', t: 'Fill the red outline', vid: 'tutorial/fill.mp4',
@@ -825,7 +832,7 @@ var HOW = [
   { k: 'Mode 2 of 2 · Play the game', t: 'Light it, then choose', vid: 'tutorial/next.mp4',
     c: 'A full outline lights the fire. Then pick: next fire, watch this one, or freeform.' },
   { k: 'Mode 2 of 2 · Play the game', t: 'How you lose', vid: 'tutorial/ash.mp4',
-    c: 'One ember outside the outline and it turns to ash. Back to fire 1.' }
+    c: 'One ember outside the outline and it turns to ash. You start that fire again.' }
 ];
 var howAt = 0, howTimer = null, howEl = { kicker: document.getElementById('hwk'), bar: document.getElementById('hwp'), title: document.getElementById('hwt'), media: document.getElementById('hwm'), cap: document.getElementById('hwc'), step: document.getElementById('hws'), next: document.getElementById('hwnext'), back: document.getElementById('hwback') };
 function howShow(i) {

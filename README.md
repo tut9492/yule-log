@@ -6,7 +6,7 @@ A tiny pixel yule log you build yourself, then burn. The whole scene is a 64 by 
 
 ![The pixel yule log burning in a white brick fireplace](og.png)
 
-Made to be played on the living room TV with a phone as the controller. Free to fork and turn into your own game (MIT).
+Made to be played on the living room TV with a phone as the controller. Free to fork and turn into your own game, as long as you do not sell it or make money from it (see the licence below).
 
 - Ember pixels fall from the top. Stack them on the log.
 - Two modes: Build a fire (no rules) and Play the game (fill 8 flame outlines, each bigger and faster).
@@ -64,7 +64,8 @@ Everything is in `index.html`, in labelled sections. Search for these names:
 Before you share your own version:
 
 - Change the phone room name. Search for `yule-log-tv-` (it appears twice) and use your own prefix, so your players' codes never collide with this game's.
-- Swap `tut-logo.png` and the "built by" link at the bottom of the page for your own. The Tut logo is not part of the MIT licence.
+- Swap `tut-logo.png` and the "built by" link at the bottom of the page for your own. The Tut logo is not licensed for reuse.
+- Keep the `LICENSE` file, including its "Required Notice" line, in your copy.
 - Replace `og.png`, `favicon.png` and `apple-touch-icon.png`, and the address in the sharing tags at the top of `index.html`.
 - Delete the `redirects` block in `vercel.json`. It only forwards this game's old address.
 - Keep the fire sound credit, or use your own sound (see below).
@@ -73,7 +74,7 @@ Testing tip: add `#fire=5` to the address to jump to level 5, or `#fire=5-on` to
 
 ## Credits and licence
 
-- Code: MIT, see `LICENSE`.
+- Code and art: free for noncommercial use under the [PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0), see `LICENSE`. You may play it, copy it, fork it and build your own game from it. You may not sell it or use it, or a version of it, to make money without written permission from Tut.
 - Phone controller: [PeerJS](https://peerjs.com) and [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator), both MIT, copied unchanged into `vendor/`.
 - Pixel font: Press Start 2P, loaded from Google Fonts (SIL Open Font License).
 - Fire sound (`fire.m4a`): a three-minute cut of "Fire Crackling" by SoundReality, from Pixabay, used under the [Pixabay Content License](https://pixabay.com/service/license-summary/). The sound keeps that licence; it is not covered by the MIT licence, and it should not be redistributed on its own.

@@ -144,7 +144,7 @@
 <body class="intro">
 <canvas id="c" width="64" height="32"></canvas>
 <div id="foot">
-<div id="pre"><div><button id="howbtn">How to play</button><button id="tvbtn">Put it on your TV</button><button id="addbtn">Add your phone</button></div><p>embers fall from the top &middot; stack them on the log<br>then turn it on and watch your fire burn</p></div>
+<div id="pre"><div><button id="howbtn">How to play</button><button id="tvbtn">Put it on your TV</button><button id="addbtn">Add your phone</button><button id="musbtn">Music: on</button></div><p>move the elf &middot; drop his embers on the log<br>then turn it on and watch your fire burn</p></div>
 <div id="bar">
   <div id="lvl"></div>
   <div id="btns">
@@ -204,6 +204,7 @@
 <div id="qr"><div>play from your phone</div><canvas id="qrc" width="1" height="1"></canvas><div>scan with your camera</div><div id="qrcode"></div></div>
 <div id="pad"></div>
 <audio id="a1" src="fire.m4a" preload="none" loop></audio>
+<audio id="a2" src="music.m4a" preload="none" loop></audio>
 <script>
 (function () {
 'use strict';
@@ -337,7 +338,7 @@ function outline(L) {
   return out;
 }
 function setLevel(L) {
-  level = L; target = outline(L); FALL = 115 - (L - 1) * 10;        // each fire also falls a little faster
+  level = L; target = outline(L); FALL = 115 - (L - 1) * 10;
   lvlEl.textContent = 'FIRE ' + L + ' / ' + LEVELS;
 }
 var mode = 'game';                                 // 'game' = fill the growing outlines, 'free' = build your own fire
@@ -363,10 +364,16 @@ function loadFree() { try { fill(localStorage.getItem('yule-log-free')); } catch
 function height(x) { for (var y = 0; y < ROWS; y++) if (grid[y * COLS + x]) return ROWS - y; return 0; }
 function complete() { for (var x = 0; x < COLS; x++) if (height(x) < target[x]) return false; return true; }
 var SIZES = [[1, 1], [1, 1], [1, 1], [2, 2], [2, 2], [3, 2]];   // build-a-fire blocks: single pixels, 4-pixel and 6-pixel blocks
-function spawn() {                                 // everything comes down the centre; it hangs for a beat first so there is time to steer
+var HOLD = 6;                                      // the row where the elf carries the next ember: just under his feet
+function spawn() {                                 // a little elf floats over the fire holding the next ember; nothing falls until you drop it
   piece = null; if (state !== 'build') return;
   var sz = mode === 'free' ? SIZES[Math.random() * SIZES.length | 0] : [1, 1];
-  piece = { x: (COLS >> 1) - (sz[0] >> 1), y: 0, w: sz[0], h: sz[1] }; fallAt = performance.now() + Math.max(FALL, 450);
+  piece = { x: spawn.x == null ? (COLS >> 1) - (sz[0] >> 1) : Math.max(0, Math.min(COLS - sz[0], spawn.x)), y: 0, w: sz[0], h: sz[1], fall: false }; hold();
+}
+function hold() {                                  // carried at the elf's height, or resting on the stack where the stack is taller than that
+  var y = 0; piece.y = 0; if (!room(piece.x, 0)) return;
+  while (y < HOLD && room(piece.x, y + 1)) y++;
+  piece.y = y;
 }
 function room(x, y) {                              // can the falling block sit with its top-left corner here?
   if (x < 0 || x + piece.w > COLS || y + piece.h > ROWS) return false;
@@ -374,9 +381,8 @@ function room(x, y) {                              // can the falling block sit 
   return true;
 }
 function moveTo(x) {                               // slide sideways one column at a time, stopping at anything in the way
-  if (!piece) return;
-  x = Math.max(0, Math.min(COLS - piece.w, x));
-  while (piece.x !== x) { var nx = piece.x + (x > piece.x ? 1 : -1); if (!room(nx, piece.y)) break; piece.x = nx; }
+  if (!piece || piece.fall) return;                // once it is let go it falls straight
+  piece.x = spawn.x = Math.max(0, Math.min(COLS - piece.w, x)); hold();
 }
 function thud() {
   try {
@@ -408,7 +414,11 @@ function colour(x, k, full) {                      // hot yellow at the log, red
   return 1 + Math.max(0, Math.min(4, heat));
 }
 function step() { if (!piece) return; if (room(piece.x, piece.y + 1)) piece.y++; else land(); }
-function drop() { if (!piece) return; while (room(piece.x, piece.y + 1)) piece.y++; land(); }
+function drop(instant) {                           // the elf lets go: the ember falls from his hands, a row a frame
+  if (!piece || piece.fall) return;
+  if (instant) { while (room(piece.x, piece.y + 1)) piece.y++; land(); return; }
+  piece.fall = true; piece.ey = piece.y; fallAt = 0;
+}
 function restart() { grid.fill(0); state = 'build'; failAt = null; pendingNext = false; setLevel(1); save(); spawn(); }   // all eight done: back to fire 1
 function retry() { grid.fill(0); state = 'build'; failAt = null; pendingNext = false; setLevel(level); save(); spawn(); }   // a miss: the same fire again, empty
 function bells() {                                 // jingle jingle: a few shakes of sleigh bells
@@ -518,13 +528,19 @@ function render() {
     }
     for (y = 0; y < ROWS; y++) for (x = 0; x < COLS; x++) if (grid[y * COLS + x]) put(FX + x, y, state === 'fail' ? ASH[hash(x, y) % 3] : RGB[grid[y * COLS + x] - 1]);
     if (failAt) put(FX + failAt.x, failAt.y, [40, 36, 33]);
-    if (piece) for (var pa = 0; pa < piece.w; pa++) for (var pb = 0; pb < piece.h; pb++) put(FX + piece.x + pa, piece.y + pb, RGB[1]);
+    if (piece) {
+      for (var pa = 0; pa < piece.w; pa++) for (var pb = 0; pb < piece.h; pb++) put(FX + piece.x + pa, piece.y + pb, RGB[1]);
+      var ex = FX + piece.x + ((piece.w - 1) >> 1) - 2, ey = (piece.fall ? piece.ey : piece.y) - ELF.length - (paused ? 0 : (Date.now() / 480 | 0) % 2);   // he bobs as he floats
+      for (var er = 0; er < ELF.length; er++) for (var ec = 0; ec < 5; ec++) { var ek = ELF[er][ec]; if (ek !== '.') put(ex + ec, ey + er, ELFC[ek]); }
+    }
     CRACKS.forEach(function (p, k) { put(p[0], p[1], RGB[2 + (k % 2)]); });
   }
   var flick = on ? 1 + 0.035 * Math.sin(ftick * 1.3) + 0.02 * Math.sin(ftick * 0.37) : 1;
   for (i = 0; i < W * H; i++) { var m = Math.min(1, VIG[i] * flick); o = i * 4; d[o] *= m; d[o + 1] *= m; d[o + 2] *= m; }
   ctx.putImageData(img, 0, 0);
 }
+var ELF = ['..Y..', '.GGG.', 'RRRRR', '.kSk.', 'SGGGS', '.B.B.'];     // pom, hat, hat band, face, arms and tunic, boots
+var ELFC = { Y: [255, 214, 80], G: [38, 140, 60], R: [200, 32, 12], k: [40, 30, 25], S: [240, 190, 150], B: [90, 50, 25] };
 var burnAt = 0;
 function loop(t) {
   try { tick(t); } catch (e) { if (window.console) console.error(e); }   // one bad frame must never stop the game
@@ -540,7 +556,7 @@ function tick(t) {
     return;
   }
   if (state === 'fail') { if (t >= failUntil) retry(); }
-  else if (piece && !paused && t >= fallAt) { step(); fallAt = t + FALL; }
+  else if (piece && piece.fall && !paused && t >= fallAt) { step(); fallAt = t + 12; }
   render();
 }
 
@@ -581,7 +597,7 @@ function turnOn() { if (on || state === 'fail') return; on = true; document.body
 function turnOff() {
   on = false; document.body.classList.remove('on'); soundOff();
   if (pendingNext) { pendingNext = false; setLevel(level + 1); save(); heldPiece = null; }      // the next, bigger outline
-  if (heldPiece && state === 'build') { piece = heldPiece; fallAt = performance.now() + Math.max(FALL, 450); } else spawn();
+  if (heldPiece && state === 'build') { piece = heldPiece; if (!piece.fall) hold(); } else spawn();
   heldPiece = null; buttons();
 }
 function power() { if (on) play(); else turnOn(); }   // one button: light the fire, press again to put it out and go back to building
@@ -593,7 +609,7 @@ function play() {                                  // start, carry on after a pa
 }
 var hintEl = document.getElementById('hint');
 function begin(m) {                                // leave the menu and start one of the two modes
-  mode = m; intro = false; grid.fill(0); state = 'build'; failAt = null; pendingNext = false;
+  spawn.x = null; mode = m; intro = false; grid.fill(0); state = 'build'; failAt = null; pendingNext = false;
   document.body.classList.remove('intro'); document.body.classList.toggle('free', mode === 'free');
   if (mode === 'free') {
     loadFree(); target.fill(0); FALL = 90; lvlEl.textContent = 'YOUR FIRE';
@@ -622,7 +638,25 @@ function loadScript(src, done) {                    // each library is fetched o
   e = m[src] = { ready: false, q: [done] };
   var el = document.createElement('script'); el.src = src; el.onload = function () { e.ready = true; e.q.splice(0).forEach(function (f) { f(); }); }; document.head.appendChild(el);
 }
-function unlock() {                                // browsers only allow sound after a press on this screen; the first PLAY is that press
+// ---------- music: a chiptune of two old carols on every screen, except while the fire is lit; then it is only the fire ----------
+var music = document.getElementById('a2'), musBtn = document.getElementById('musbtn'), musicOK = false, musicVol = 0, musicMuted = false;
+try { musicMuted = localStorage.getItem('yule-log-music') === 'off'; } catch (e) {}
+function musicLabel() { musBtn.textContent = musicMuted ? 'Music: off' : 'Music: on'; }
+function musicStart() {                            // must be called from a press, or the browser will not let it play
+  musicOK = true; music.preload = 'auto';
+  if (!musicMuted && !on && music.paused) { music.volume = musicVol = 0; var p = music.play(); if (p && p.catch) p.catch(function () {}); }
+}
+setInterval(function () {                          // fades the music out when the fire is turned on and back in when it is put out
+  if (!musicOK) return;
+  var want = !musicMuted && !on && !document.hidden ? 0.9 : 0;
+  musicVol = Math.max(0, Math.min(1, musicVol + Math.max(-0.12, Math.min(0.06, want - musicVol)))); try { music.volume = musicVol; } catch (e) {}
+  if (want && music.paused) { var p = music.play(); if (p && p.catch) p.catch(function () {}); }
+  else if (!want && musicVol <= 0.001 && !music.paused) music.pause();
+}, 100);
+musBtn.addEventListener('click', function () { musicMuted = !musicMuted; try { localStorage.setItem('yule-log-music', musicMuted ? 'off' : 'on'); } catch (e) {} musicLabel(); musicStart(); musBtn.blur(); });
+musicLabel();
+function unlock() {
+  musicStart();                                // browsers only allow sound after a press on this screen; the first PLAY is that press
   try { var A = window.AudioContext || window.webkitAudioContext, a = thud.ac || (thud.ac = new A()); if (a.state === 'suspended') a.resume(); } catch (e) {}
   players.forEach(function (p) {
     p.preload = 'auto';                             // the sound is only fetched from this first press on, not on page open
@@ -707,9 +741,9 @@ function remote(m) {                               // one press from a phone
 }
 phoneBtn.addEventListener('click', function () { showPhone(); phoneBtn.blur(); });
 window.__yule = function (cmd) {
-  if (cmd === 'finish' && mode === 'game' && state === 'build' && !on) { for (var fx = 0; fx < COLS; fx++) while (state === 'build' && !on && height(fx) < target[fx]) { piece = { x: fx, y: 0, w: 1, h: 1 }; drop(); } }   // test helper: fill the current outline
+  if (cmd === 'finish' && mode === 'game' && state === 'build' && !on) { for (var fx = 0; fx < COLS; fx++) while (state === 'build' && !on && height(fx) < target[fx]) { piece = { x: fx, y: 0, w: 1, h: 1 }; drop(true); } }   // test helper: fill the current outline
   var need = -1; for (var nx = 0; nx < COLS && need < 0; nx++) if (target[nx] !== 255 && height(nx) < target[nx]) need = nx;
-  return { level: level, state: state, full: isFull(), need: need, done: doneOpen(), addp: document.body.classList.contains('addp'), sound: !fireSound.paused, how: document.body.classList.contains('how'), intro: intro, mode: mode, choice: choice, x: piece ? piece.x : null, phones: phones, code: tv && tv.code, on: on, paused: paused, pixels: grid.reduce(function (a, v) { return a + (v ? 1 : 0); }, 0) }; };
+  return { level: level, state: state, full: isFull(), need: need, done: doneOpen(), addp: document.body.classList.contains('addp'), sound: !fireSound.paused, music: !music.paused, fall: !!(piece && piece.fall), py: piece ? piece.y : null, how: document.body.classList.contains('how'), intro: intro, mode: mode, choice: choice, x: piece ? piece.x : null, phones: phones, code: tv && tv.code, on: on, paused: paused, pixels: grid.reduce(function (a, v) { return a + (v ? 1 : 0); }, 0) }; };
 function pause() { if (!on && state !== 'fail') setPause(true); }
 playBtn.addEventListener('click', function () { play(); playBtn.blur(); });
 pauseBtn.addEventListener('click', function () { pause(); pauseBtn.blur(); });
@@ -822,7 +856,7 @@ var HOW = [
   { k: 'Step 2 · Pick a mode', t: 'Pick how you want to play', img: 'tutorial/modes.png',
     c: 'Build a fire: stack embers any way you like. Play the game: fill 8 flame outlines.' },
   { k: 'Mode 1 of 2 · Build a fire', t: 'Stack embers on the log', vid: 'tutorial/build.mp4',
-    c: 'Embers fall from the top. Move them left or right, then drop them. Arrow keys and space, or tap.' },
+    c: 'The elf carries the embers. Move him left or right, then drop. Arrow keys and space, or tap.' },
   { k: 'Mode 1 of 2 · Build a fire', t: 'Turn it on', vid: 'tutorial/on.mp4',
     c: 'Turn on lights the stack you built. Turn off takes you back to building.' },
   { k: 'Mode 1 of 2 · Build a fire', t: 'Go full screen', vid: 'tutorial/full.mp4',
